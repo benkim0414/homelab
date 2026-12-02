@@ -8,11 +8,11 @@
     "digest": "sha256:17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c"
   },
   "herdr-core-amd64": {
-    "version": "0.1.21",
-    "digest": "sha256:78424755c10a40dde38a0bdb55c20ac19706e9ae05ed68fc2acf1fcff0d941c1"
+    "version": "0.1.23",
+    "digest": "sha256:c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d"
   },
   "herdr-core-arm64": {
-    "version": "0.1.21",
-    "digest": "sha256:e844a2bfab48a226097679d076bc83042fe57fccef5387ef802e5b24e78b529a"
+    "version": "0.1.23",
+    "digest": "sha256:7ea2d4a3ed1d5b8b93331f72666aabf6e219dc73c1791a84ab4ff4a6ef93483d"
   }
 }
