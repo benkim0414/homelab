@@ -34,7 +34,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: backup
-              image: ghcr.io/openclaw/openclaw:2026.11.3@sha256:e73f689d663567f0fe3c5a85c54beb3e102dc21f0814bf375e9039ee2d2df51b
+              image: ghcr.io/openclaw/openclaw:2026.12.2@sha256:f9b7242693175e4f78ebc2e2a8d531ab774b8e1ec8acdd0859c4c9b166ff90f4
               command: [/usr/bin/python3, -B, /scripts/backup.py]
               env:
                 - name: POD_UID
@@ -99,7 +99,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: recovery
-              image: ghcr.io/openclaw/openclaw:2026.11.3@sha256:e73f689d663567f0fe3c5a85c54beb3e102dc21f0814bf375e9039ee2d2df51b
+              image: ghcr.io/openclaw/openclaw:2026.12.2@sha256:f9b7242693175e4f78ebc2e2a8d531ab774b8e1ec8acdd0859c4c9b166ff90f4
               command: [/usr/bin/python3, -B, /scripts/backup.py]
               env:
                 - name: BACKUP_MODE
