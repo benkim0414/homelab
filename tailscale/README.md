@@ -120,6 +120,55 @@ The `tls.hosts[0]` value becomes the device name on the tailnet.
 
 ## Upgrade
 
+### Reviewed merge candidate for PR #133 (2026-12-13)
+
+The candidate selects chart/operator/proxy version `1.106.5`, superseding the
+PR's `1.106.4` target. The [official changelog](https://tailscale.com/changelog)
+records security fixes in `1.106.5`, including the Alpine container base update.
+Checksum-verified chart packages `1.106.4` and `1.106.5` differ only in
+`Chart.yaml`. This candidate preserves manual sync, release name
+`tailscale-operator`, namespace, resource limits and the external `operator-oauth`
+Secret reference. No credentials are read, replaced or committed.
+
+Compared with `1.104.4`, the exact render changes the operator and proxy images,
+adds finalizer-update permissions and extends Connector, PeerRelay and ProxyClass
+CRD schemas. It omits the shared `proxies` Role and RoleBinding. Version `1.106`
+creates per-proxy ServiceAccounts/Roles scoped to each proxy's Secrets; existing
+Service, Ingress, Connector and PeerRelay proxy pods restart once during upgrade.
+No-prune reconciliation can leave the old shared RBAC in place: its eventual
+cleanup needs a separate ownership/access review, not an automatic prune.
+
+Read-only inspection on 2026-12-13 found 13 ready single-replica proxy
+StatefulSets using `proxies` and image `1.104.4`, and no ProxyGroup, PeerRelay,
+Connector or DNSConfig resources. The operator was ready on `1.104.4`; its
+Application was manual, Synced/Healthy and the Kubernetes ready endpoint passed.
+These observations are not target-version rollout or independent recovery proof.
+
+Before separately approved deployment:
+
+- Review the full root/child live diff, CRDs, RBAC, ownership and external Secret
+  references without reading Secret values. Preserve manual sync and no
+  prune/force/replace. Do not use the unpinned historical Helm example below as
+  the routine GitOps upgrade path.
+- Verify direct LAN Kubernetes access and independent node/ArgoCD recovery access
+  that do not depend on an affected Tailscale proxy. Agree an interruption window:
+  single-replica proxy replacement can interrupt all existing service endpoints,
+  including ArgoCD, Vaultwarden, terminals and Home Assistant.
+- Recheck actual ProxyGroup, API-proxy and PeerRelay usage. Existing ProxyGroup
+  StatefulSets are recreated to change `podManagementPolicy`; downgrading below
+  `1.106` can require an explicitly reviewed orphan/recreate procedure. A version
+  revert alone is not a universal rollback plan. No such deletion is authorized
+  by this candidate.
+- Preserve OAuth and proxy-state Secret identities, tailnet registrations and
+  current public exposure. Do not rotate credentials, delete devices or add proxy
+  types to make the migration pass.
+- After any approved sync, verify the operator and every proxy's exact images,
+  rollout, per-proxy RBAC and existing HTTPS endpoints, plus sustained readiness.
+  Operator readiness alone does not establish proxy or application availability.
+
+Merging this candidate does not authorize a sync, restart, deletion or credential
+change. Recovery/endpoint and production migration acceptance remain untested.
+
 ```bash
 helm upgrade tailscale-operator tailscale/tailscale-operator \
   --namespace=tailscale \
