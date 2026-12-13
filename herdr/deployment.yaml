@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: verify-restored-state
-          image: ghcr.io/benkim0414/hermes-herdr@sha256:117aaa65593d5f7cc2665b856fc02f8d67eebd49cdb07b63f681dd651ce974af
+          image: ghcr.io/benkim0414/hermes-herdr@sha256:7dbb987e9ec1e558e29b7e71b8348608a8cf309cb1e3a6fbc727916c167771a4
           command: [python3, -B, -c]
           args:
             - |
@@ -67,7 +67,7 @@ spec:
       containers:
         - name: herdr
           # Only the tested image workflow advances the init/runtime digest pair.
-          image: ghcr.io/benkim0414/hermes-herdr@sha256:117aaa65593d5f7cc2665b856fc02f8d67eebd49cdb07b63f681dd651ce974af
+          image: ghcr.io/benkim0414/hermes-herdr@sha256:7dbb987e9ec1e558e29b7e71b8348608a8cf309cb1e3a6fbc727916c167771a4
           securityContext:
             runAsUser: 0
             allowPrivilegeEscalation: false
