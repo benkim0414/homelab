@@ -71,3 +71,31 @@ Publishing/rendering alone does not establish that the higher limit is deployed
 or sufficient: verify actual pod limits, sustained readiness/restart counts,
 memory headroom, authenticated Prometheus scraping and both existing entry points.
 Owner login, dashboards, device controls and integration acceptance remain required.
+
+## Security-fixed candidate for PR #132 (2026-12-13)
+
+The prepared candidate supersedes PR #132's chart `0.3.95` / server `2026.12.1`
+with chart `0.3.96` / server `2026.12.2`. The official
+[security advisory](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/)
+requires `2026.12.2` or later for critical orjson vulnerabilities; this release
+replaces orjson with meteorjson. See the
+[chart release](https://github.com/pajikos/home-assistant-helm-chart/releases/tag/home-assistant-0.3.96)
+and [December breaking changes](https://www.home-assistant.io/blog/2026/12/02/release-202612/#backward-incompatible-changes).
+
+Checksum-verified packages `0.3.95` and `0.3.96` differ only in `Chart.yaml`.
+Compared with declared `0.3.91`, chart changes include ServiceMonitor options;
+rendering with this repository's values preserves resource identities, PVC
+specification (`5Gi`, Longhorn), `1Gi` memory limit, metrics Secret name/key,
+service exposure and initialization script/configuration content. Rendered
+changes are version/chart labels, dependent configuration checksums and the
+Home Assistant image. No values, authentication, sync policy or schedules change.
+
+This is a merge candidate, not a deployment or recovery acceptance record.
+Before separately approved deployment, verify a fresh complete `/config` backup
+and isolated restore/startup, then review installed integrations against all
+December notices. Important conditional gates include irreversible AprilAire MAC
+normalization, custom-integration flow result types, recorder/SQL percent-encoded
+database paths, and Z-Wave JS server >=3.12.0. Integration applicability has not
+been established by inspecting private runtime configuration. Preserve existing
+claims and authentication, review the full live diff and verify login, devices,
+automations, recorder, metrics and sustained readiness after any approved rollout.
