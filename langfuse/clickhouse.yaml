@@ -54,7 +54,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: clickhouse
-          image: clickhouse/clickhouse-server:26.8.42.13@sha256:db658a280d1b427056eca37244fcf8939319969e9ca0552f6f3a46c97defac8f
+          image: clickhouse/clickhouse-server:26.8.64.6@sha256:f490c33d873962c6f0cd5284ae35cb4f1672d7509098d75870d79909f61a2f92
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
