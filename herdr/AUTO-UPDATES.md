@@ -6,7 +6,29 @@ On 2026-11-21 the operator selected fully automatic testing, merging, building
 and deployment for Herdr's legacy TUI/server and Herdr Core/mobile backend.
 This is a **Herdr-only exception** to the repository's manual update posture.
 It does not authorize changes to other apps, credentials, volume identities,
-pruning, automatic agent restoration, or network exposure/egress.
+pruning, or network exposure/egress. The original restriction on automatic agent
+restoration is superseded only for official Core kept-terminal program resumption
+by the scoped approval below; it is not permission for custom agent automation.
+
+On 2026-12-13, after reviewing Core `0.1.23`'s new behavior and the merge-triggered
+rollout, the operator requested support for official Herdr features, including
+native OSC 7577 kept-terminal program resumption. The operator confirmed all
+desktop/mobile panes were idle and safe to interrupt for this release window.
+This approves retaining that upstream feature, not adding a watcher, schedule,
+inference task, alternate authentication, network access or unrelated feature
+activation. Do not treat this maintenance-window confirmation as perpetual idle
+approval. The legacy TUI's separate `resume_agents_on_restore` setting is not a
+Core control and is unchanged by this release.
+
+Core `0.1.23` adds optional resume metadata to its existing saved registry. A
+kept terminal can relaunch a program that supplied authenticated per-terminal
+resume instructions; ordinary program exits and explicit kills remain final.
+Old `0.1.21` records have no such resume metadata, so the first upgrade does not
+invent agent resume commands. New resume metadata can contain private commands
+and tokens: never print, export or commit production registry/session contents.
+Source review is not a real-state restore test or proof that every agent/client
+implements OSC 7577. Current-volume recovery remains distinct from the retained
+2026-11 migration backup; do not claim that historical checkpoint is current.
 
 The files describe the pipeline; their presence is not evidence of activation.
 Initial publication, successful exact-SHA CI, a tested image digest, and a reviewed

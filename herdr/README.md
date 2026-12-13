@@ -40,8 +40,13 @@ appears as a normal terminal pane rather than a supported Herdr activity manifes
 
 Closing the client leaves remote terminals running. A broken exec stream, agent
 restart, or scheduled backup can end a connection. Reconnect explicitly to the
-same conversation; do not assume a disconnect stopped active work. Automatic
-agent restoration remains disabled. Herdr pod replacement interrupts its panes;
+same conversation; do not assume a disconnect stopped active work. Official Core
+kept-terminal program resumption is approved from `0.1.23`: programs that provide
+OSC 7577 resume instructions can restart after Core/process loss. This launches a
+new process, not an in-memory continuation or a promise of agent task completion.
+The legacy TUI restoration setting is separate and unchanged. See the scoped
+[feature approval](AUTO-UPDATES.md#scope-and-activation); no custom restoration
+automation is added. Herdr pod replacement interrupts its panes;
 saved layout and agent-side history persist. Clipboard uploads arrive in Herdr,
 not automatically in an agent's workspace.
 
