@@ -99,7 +99,7 @@ redis:
   image:
     registry: docker.io
     repository: valkey/valkey
-    tag: "8.0@sha256:fcb69dfef81599baefeee6cdd0b8339b61b7983a8ee08d307e44844db5bd7047"
+    tag: "8.0@sha256:c09bb4e75c4e5eef48b288b897055a0f93d8e3b693d1c85eb337f84243f612b2"
     pullPolicy: IfNotPresent
   replica: {enabled: false, replicas: 0}
   dataStorage:
