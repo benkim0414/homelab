@@ -98,6 +98,8 @@ class RuntimeHarness:
             'agent.runtime_scope': module('agent.runtime_scope',
                 bind_terminal_policy=lambda value, profile_home=None: self.terminal.set((value, profile_home))),
             'tools.terminal_scope': module('tools.terminal_scope', reset_terminal_scope=self.terminal.reset),
+            'terminal_backends.terminal_scope': module('terminal_backends.terminal_scope', reset_terminal_scope=self.terminal.reset),
+            'gateway.session_detached': module('gateway.session_detached', running_key=lambda *args: 'fixture-key'),
             'gateway.session_authorities': module('gateway.session_authorities', active_authority=lambda runner: self.owner),
             'gateway.session_context': module('gateway.session_context',
                 get_session_env=lambda key, default='': self.env.get().get(key, default)),
@@ -128,6 +130,7 @@ class RuntimeHarness:
         extract((FIXTURES / 'gateway/run_inbound_hooks.py').read_text(), {'_hm_run_plugin_handler'}, self.dispatch_ns)
         self.dispatch = self.dispatch_ns['_hm_run_plugin_handler']
         self.runner.config = {}
+        self.runner._resident_agent_for = lambda key: None
         self.runner._session_key_for_source = lambda source: 'fixture-key'
         self.runner._session_env_scope = self.session_env
         # The actual installed executor body is captured separately, without importing gateway/run.
@@ -163,7 +166,9 @@ class RendererTests(unittest.TestCase):
     def test_public_fixture_hashes(self):
         with patch.dict(sys.modules, {'render': renderer}):
             collector = load_local('capture_public_sources')
-        for name, digest in collector.FIXTURE_SHA256.items():
+        originals = {name: (FIXTURES / name).read_bytes() for name in renderer.BASE_SHA256}
+        inventory = collector.FIXTURE_RECIPES[renderer.reviewed_version(originals)]
+        for name, digest in inventory.items():
             self.assertEqual(hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest(), digest, name)
 
     def test_hash_preconditions_and_determinism(self):
@@ -177,6 +182,19 @@ class RendererTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             renderer.render(result)  # double application refuses
 
+    def test_recipe_inventory_and_version_mixing_fail_closed(self):
+        originals = {p: (FIXTURES / p).read_bytes() for p in renderer.BASE_SHA256}
+        version = renderer.reviewed_version(originals)
+        self.assertIn(version, renderer.RECIPES)
+        for invalid in ({}, {**originals, 'unexpected.py': b'ignored?'},
+                        {k: v for k, v in originals.items() if k != 'gateway/session_policy.py'}):
+            with self.assertRaises(ValueError):
+                renderer.render(invalid)
+        other = 'v0.23.2' if version == 'v1.0.3' else 'v1.0.3'
+        mixed = dict(renderer.RECIPES[version])
+        mixed['gateway/session_policy.py'] = renderer.RECIPES[other]['gateway/session_policy.py']
+        self.assertNotIn(mixed, renderer.RECIPES.values())
+
     def test_authorization_and_dispatch_are_byte_unchanged(self):
         originals = {p: (FIXTURES / p).read_bytes() for p in renderer.BASE_SHA256}
         patched = renderer.render(originals)
@@ -186,6 +204,15 @@ class RendererTests(unittest.TestCase):
         self.assertEqual(before[before.index(marker):], after[after.index(marker):])
         prefix = '@contextmanager\ndef _session_workspace('
         self.assertEqual(before[:before.index(prefix)], after[:after.index(prefix)])
+        before_policy = originals['gateway/session_policy.py'].decode()
+        after_policy = patched['gateway/session_policy.py'].decode()
+        for function in ('build_policy', 'policy_for_source'):
+            def body(text):
+                nodes = [n for n in ast.walk(ast.parse(text))
+                         if isinstance(n, ast.FunctionDef) and n.name == function]
+                self.assertEqual(len(nodes), 1)
+                return ast.get_source_segment(text, nodes[0])
+            self.assertEqual(body(before_policy), body(after_policy))
         # Bind only provenance: no policy_scope/profile/model/credential resolution added.
         self.assertNotIn('policy.config(', renderer.POLICY_HELPER)
         self.assertNotIn('read_profile', renderer.POLICY_HELPER)
@@ -261,6 +288,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             return None
         h.mods['gateway.session_server_requests']=module('gateway.session_server_requests',ask_viewer_result=ask)
         h.mods['tools.clarify_gateway']=module('tools.clarify_gateway',get_clarify_timeout=lambda:90)
+        h.mods['approval.clarify_gateway']=module('approval.clarify_gateway',get_clarify_timeout=lambda:90)
         ns={'Optional':__import__('typing').Optional}
         extract(h.rendered['gateway/plugin_command_choice.py'].decode(),{'_ask_viewers'},ns)
         with patch.dict(sys.modules,h.mods):
@@ -316,7 +344,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             pass
         def denied(*args):
             raise Refusal('actor denied')
-        ns: dict[str, Any] = dict(Path=Path, RuntimeStoreError=Refusal)
+        ns: dict[str, Any] = dict(Path=Path, RuntimeStoreError=Refusal, AuthorityRefusal=Refusal)
         extract((FIXTURES / 'gateway/session_commands.py').read_text(), {'execute_command', '_parse'}, ns)
         connection = SimpleNamespace(authority=SimpleNamespace(authorize=denied), actor='synthetic-actor')
         with self.assertRaisesRegex(Refusal, 'actor denied'):

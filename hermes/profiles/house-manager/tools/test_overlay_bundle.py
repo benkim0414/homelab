@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ import yaml
 from runtime_context import build_bundle, init_overlay, render, probe_installed_image
 
 ROOT=Path(__file__).resolve().parent
-FIXTURES=ROOT/'runtime_context/.test-state/installed'
+FIXTURES=Path(os.environ.get('HERMES_PUBLIC_SOURCE_FIXTURES', str(ROOT/'runtime_context/.test-state/installed')))
 
 
 class BundleTests(unittest.TestCase):
