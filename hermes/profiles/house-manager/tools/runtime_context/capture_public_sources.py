@@ -12,7 +12,7 @@ from pathlib import Path
 import subprocess
 import urllib.request
 
-from render import BASE_SHA256
+from render import BASE_SHA256, V1_0_3_SHA256
 
 FIXTURE_SHA256 = {
     **BASE_SHA256,
@@ -23,17 +23,28 @@ FIXTURE_SHA256 = {
 }
 
 
+V1_0_3_FIXTURE_SHA256 = {
+    **V1_0_3_SHA256,
+    'gateway/run_inbound_hooks.py': 'af7d3770dbb0e8d0c0d0e264da4ae5c3a8791604b3f6c800a4230013c8d147ea',
+    'hermes_cli/plugin_command_dispatch.py': '357ff4bb03df5615f486ce72c26624a1d1b05b73639ed44c3fe9073dd3a6e5c0',
+    'gateway/executor_context.py': 'f6f84fc3f3a3ed63d1db2475498bca5acc68cbac74b398721882879b6c57bdfd',
+}
+
 UPSTREAM_COMMIT = 'ae2a81ccc00e9b7c06301523e5bb09608397149c'
 
 
-def capture(upstream=False) -> dict[str, bytes]:
-    names = [p for p in FIXTURE_SHA256 if p != 'gateway/executor_context.py'] + ['gateway/run.py']
+UPSTREAM_COMMITS = {'v0.23.2': UPSTREAM_COMMIT, 'v1.0.3': '0d1146454c1f98757ec420f14ab480c29dc8367e'}
+FIXTURE_RECIPES = {'v0.23.2': FIXTURE_SHA256, 'v1.0.3': V1_0_3_FIXTURE_SHA256}
+
+def capture(upstream=False, version='v0.23.2') -> dict[str, bytes]:
+    inventory = FIXTURE_RECIPES[version]
+    names = [p for p in inventory if p != 'gateway/executor_context.py'] + ['gateway/run.py']
     if upstream:
         # Public immutable dependencies work after production has an overlay,
         # without cluster/auth access. The SAME byte hashes remain mandatory.
         texts = {}
         for name in names:
-            url=f'https://raw.githubusercontent.com/NousResearch/hermes-agent/{UPSTREAM_COMMIT}/{name}'
+            url=f'https://raw.githubusercontent.com/NousResearch/hermes-agent/{UPSTREAM_COMMITS[version]}/{name}'
             with urllib.request.urlopen(url,timeout=30) as response:
                 texts[name]=response.read().decode('utf-8')
     else:
@@ -51,7 +62,7 @@ def capture(upstream=False) -> dict[str, bytes]:
     assert snippet is not None
     texts['gateway/executor_context.py'] = snippet + '\n'
     data = {name: text.encode('utf-8') for name, text in texts.items()}
-    for name, expected in FIXTURE_SHA256.items():
+    for name, expected in inventory.items():
         if hashlib.sha256(data[name]).hexdigest() != expected:
             raise ValueError(f'fixture differs from reviewed installed source: {name}')
     return data
@@ -61,8 +72,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-root', type=Path, default=Path(__file__).parent / '.test-state/installed')
     parser.add_argument('--upstream', action='store_true', help='capture hash-pinned public commit; no cluster/auth needed')
+    parser.add_argument('--version', choices=tuple(UPSTREAM_COMMITS), default='v0.23.2')
     args = parser.parse_args()
-    for name, data in capture(upstream=args.upstream).items():
+    for name, data in capture(upstream=args.upstream, version=args.version).items():
         target = args.output_root / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)

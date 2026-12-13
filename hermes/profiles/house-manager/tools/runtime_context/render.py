@@ -1,4 +1,4 @@
-"""Fail-closed, stdlib-only renderer for the reviewed installed v0.23.2 sources.
+"""Fail-closed, stdlib-only renderer for the reviewed v0.23.2 and v1.0.3 sources.
 
 No imports from or execution of the input tree. No in-place runtime editing.
 """
@@ -15,6 +15,25 @@ BASE_SHA256 = {
     'hermes_cli/plugins_context.py': '2984a4def458cb1ac4b6f6406861f4dd905a00e4bb11000f3383ffca9136c25f',
     'gateway/plugin_command_choice.py': 'f3a04b3fac8da831201b7b668652a5dca58befd87b97d3c4f16f9a6262555b77',
 }
+
+V1_0_3_SHA256 = {
+    'gateway/session_policy.py': '25b16ac9aa81a3d7604d376c8b8edb43cc4adf0c8c48670694f99ea103620071',
+    'gateway/session_commands.py': '67fa38f174c596b429827d0519afd4a8ef57bd90c906e81896ef9b8b36e6081e',
+    'hermes_cli/plugin_session.py': '31af17205eb4b2769f656425d4d901ea50ade949e98e7003ce7e086e6fc7f568',
+    'hermes_cli/plugins_context.py': 'f9bccf3345d2c83f8e995f7b1816edb1068b4d1df55a5b1ff56419847f91dbdc',
+    'gateway/plugin_command_choice.py': 'ad82885abcfbf5cd662970153713f38f41f59e4bb33566d9889045470ff76a8f',
+}
+
+# Select only a complete reviewed byte inventory; never mix versions.
+RECIPES = {"v0.23.2": BASE_SHA256, "v1.0.3": V1_0_3_SHA256}
+
+def reviewed_version(originals):
+    actual = {name: hashlib.sha256(value).hexdigest() for name, value in originals.items()}
+    for version, expected in RECIPES.items():
+        if actual == expected:
+            return version
+    raise ValueError("upstream SHA256 precondition failed: no complete reviewed recipe")
+
 
 POLICY_ANCHOR = '\ndef active_policy():\n'
 POLICY_HELPER = '''
@@ -190,9 +209,7 @@ def _replace_once(text: str, before: str, after: str) -> str:
 
 def render(originals: dict[str, bytes]) -> dict[str, bytes]:
     """Return five patched modules; verify ALL inputs before transforming any."""
-    for name, expected in BASE_SHA256.items():
-        if name not in originals or hashlib.sha256(originals[name]).hexdigest() != expected:
-            raise ValueError(f'upstream SHA256 precondition failed: {name}')
+    reviewed_version(originals)
     policy = originals['gateway/session_policy.py'].decode('utf-8')
     commands = originals['gateway/session_commands.py'].decode('utf-8')
     session = originals['hermes_cli/plugin_session.py'].decode('utf-8')

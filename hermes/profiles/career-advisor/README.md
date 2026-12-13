@@ -22,7 +22,8 @@ deferred. The advisor can discuss career preparation. It cannot submit anything.
 
 `resources.yaml` contains only a namespace, new 2Gi Longhorn RWO claim and one
 Deployment, labeled with display name `Career advisor`. The official Hermes
-v0.23.2 image is pinned by digest, matching the working Learning coach pattern.
+v1.0.3 image candidate is pinned by digest, matching the Learning coach candidate.
+This is not deployed; see the [v1 upgrade review](../../UPGRADE-V1.md).
 The supported entrypoint runs an idle command without automatic model calls.
 No Service, ingress, Secret mount, service-account token, shared volume or host
 path is declared. Readiness proves writable state, not authentication/inference.

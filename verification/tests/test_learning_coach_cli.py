@@ -32,7 +32,7 @@ class LearningCoachCliTests(unittest.TestCase):
         self.assertNotIn('initContainers', self.pod)
 
     def test_pinned_official_runtime_and_bootstrap(self):
-        self.assertEqual(self.container['image'], 'nousresearch/hermes-agent:v0.23.2@sha256:d6746a084e9341baada483e3d6210444d3c1aeb7c130f0915150065fb2851459')
+        self.assertEqual(self.container['image'], 'nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761')
         self.assertFalse(self.container['securityContext']['allowPrivilegeEscalation'])
         self.assertEqual(self.container['securityContext']['capabilities']['drop'], ['ALL'])
         self.assertEqual(self.container['readinessProbe']['exec']['command'], ['/command/s6-setuidgid', 'hermes', '/bin/test', '-w', '/opt/data'])

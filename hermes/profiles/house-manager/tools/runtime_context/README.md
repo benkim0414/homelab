@@ -190,3 +190,85 @@ live checks or deployment have occurred.
 
 References: [official plugin guide](https://hermes-agent.nousresearch.com/docs/developer-guide/plugins/)
 and [published API](https://hermes-agent.nousresearch.com/docs/developer-guide/plugins/public-api/).
+
+## v1.0.3 port review (local preparation, no deployment)
+
+The v0.23.2 review above remains historical and its five byte pins are retained.
+`render.py:RECIPES` now accepts **only a complete exact v0.23.2 or v1.0.3 input
+inventory**; mixed versions, extra/missing inputs, drift and double application
+refuse. It does not dispatch by a caller-provided version string. The transforms,
+lease admission/cancellation boundary and narrow public accessors are unchanged.
+
+The target image is
+`nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761`.
+Its public install stamp identifies commit
+`0d1146454c1f98757ec420f14ab480c29dc8367e`, base/display version 1.0.3 and
+`payload: bootstrap`. Public sources extracted from that exact image matched
+independently downloaded immutable-commit sources, including the dispatch and
+executor fixtures. The v1.0.3 pins are in `V1_0_3_SHA256` and
+`V1_0_3_FIXTURE_SHA256`, not replacements for the old review inventory.
+
+Reviewed target changes relevant to this seam:
+
+- `_session_workspace` moved terminal reset to
+  `terminal_backends.terminal_scope`; its active-policy omission persists.
+- `policy_for_source` still requires an authorized `LocalSessionAdapter`, but
+  now refuses an authorized route whose frozen policy could not be restored.
+  `build_policy` still fixes source/platform/request provenance. Both functions
+  remain byte-identical in the rendered output.
+- `execute_command` now uses `AuthorityRefusal` and expanded command hooks and
+  admission checks. Everything outside `_session_workspace`, including these
+  authorization checks, remains byte-identical.
+- `_hm_run_plugin_handler` now performs existing-session lookup and supplies a
+  resident-agent side-question lease through `invoke_plugin_command`. Fresh
+  target fixtures exercise the actual changed functions; only external services
+  are harness stubs. No side-question token is requested by the approval plugin.
+- `_ask_viewers` imports `approval.clarify_gateway` and can bind an `owner`.
+  The patch preserves that shape and only supplies the existing
+  `ask_viewer_result(cancelled=...)` argument. The real request loop still checks
+  the predicate and retires pending cards.
+
+Reproduce the current target fixture regression without cluster access:
+
+```sh
+TOOLS=hermes/profiles/house-manager/tools
+python3 "$TOOLS/runtime_context/capture_public_sources.py" --upstream \
+  --version v1.0.3 --output-root "$TOOLS/runtime_context/.test-state/v1.0.3"
+HERMES_PUBLIC_SOURCE_FIXTURES="$PWD/$TOOLS/runtime_context/.test-state/v1.0.3" \
+  PYTHONPATH="$TOOLS" python3 -m unittest \
+  test_runtime_context test_overlay_bundle test_chat_approval_plugin -v
+PYTHONPATH="$TOOLS" python3 -m runtime_context.build_bundle \
+  --source-root "$TOOLS/runtime_context/.test-state/v1.0.3"
+```
+
+The Deployment references the regenerated content-addressed ConfigMap and
+checksum; all 50 target fixture/overlay/approval tests pass. The strict mount and
+checksum assertion remains intact.
+Run the v0.23.2 fixture suite separately with `capture_public_sources.py
+--upstream --version v0.23.2` and its own output root; its hashes and transform
+history are preserved, not claimed as target runtime acceptance.
+
+`probe_disposable_image.py` provides an offline synthetic target-image probe:
+mount only public tools read-only at `/review-tools`, pass the bundle's public
+`expected.json` as `HERMES_REVIEW_EXPECTED`, set a synthetic `HERMES_HOME`, use
+non-root UID/GID 10000, denied network/capabilities and disposable tmpfs
+`/opt/data` and `/tmp`. It performs exact-image init/readback/idempotence, fresh
+image-extracted regression/adapter tests, then attempts complete rendered-module
+imports against the target dependencies. Missing dependencies are reported as
+**BLOCKED**, never replaced with stubs for that full-import step.
+
+Initial subagent attempts did not establish the original-bundle baseline: one
+mount lacked `expected.json`, and later attempts were blocked by that approval
+channel. Parent follow-up exercised the intact original ConfigMap bundle against
+the exact target image: it refused at the original SHA256 guard as required.
+The candidate disposable-image probe then passed init/readback/idempotence,
+44 image-extracted regression/approval tests, complete rendered-module imports
+against real target dependencies and live lease/one-shot-claim assertions. No
+extra Python packages were installed to make those imports pass. Early missing
+`yaml` diagnostics do not constitute a current full-import blocker; the target
+uses its native `hermes_yaml` interface.
+
+These are offline synthetic checks, not complete gateway startup, production
+package bootstrap, authenticated UI/actor acceptance or a restored-data rehearsal.
+Those deployment gates remain open. No production configuration, permissions,
+credentials, device state or workload was changed by this review.
