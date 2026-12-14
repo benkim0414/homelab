@@ -39,7 +39,7 @@ class ClickHouseFixtureContracts(unittest.TestCase):
 
     def test_cache_and_exact_pin(self):
         self.assertEqual(fixture.shared.CACHE, fixture.CACHE)
-        self.assertIn(fixture.PIN.removeprefix('docker.io/'), (fixture.REPO / 'langfuse/clickhouse.yaml').read_text())
+        self.assertIn(fixture.PIN.removeprefix('docker.io/'), (fixture.REPO / 'langfuse/archive/clickhouse.yaml.retired').read_text())
 
 
 if __name__ == '__main__':

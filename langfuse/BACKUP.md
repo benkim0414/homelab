@@ -1,5 +1,9 @@
 # Langfuse coordinated recovery proposal
 
+> Historical recovery documentation: cluster Langfuse is retired from desired state.
+> See [retirement scope](README.md); retain NAS backups. Recovery commands are not
+> current deployment instructions and require a newly reviewed plan.
+
 Status updated 2026-11-24: one separately authorized coordinated encrypted
 checkpoint and isolated four-store restore were executed and accepted with the
 evidence distinctions and limits recorded in the

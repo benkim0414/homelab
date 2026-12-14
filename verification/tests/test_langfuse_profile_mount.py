@@ -1,4 +1,4 @@
-"""Contracts for the approved scoped Langfuse credential mount."""
+"""Retired IPC source witness and preserved Hermes storage/mount boundaries."""
 from pathlib import Path
 import importlib.util
 import unittest
@@ -29,51 +29,23 @@ class LangfuseProfileMountTests(unittest.TestCase):
             'HERMES_LANGFUSE_ENV': 'homelab-cluster',
             'HERMES_LANGFUSE_SAMPLE_RATE': '1',
         })
-        docs = list(yaml.safe_load_all((ROOT / 'hermes/profiles/house-manager/deployment.yaml').read_text()))
-        deployment = next(d for d in docs if d['kind'] == 'Deployment')
-        container = next(c for c in deployment['spec']['template']['spec']['containers']
-                         if c['name'] == 'hermes')
-        env = {entry['name']: entry.get('value') for entry in container['env']}
-        for name, value in module.SCOPED_SETTINGS.items():
-            self.assertEqual(env[name], value)
 
-    def test_read_only_mounts_preserve_existing_storage(self):
+    def test_retired_mounts_preserve_existing_storage(self):
         docs = list(yaml.safe_load_all((ROOT / 'hermes/profiles/house-manager/deployment.yaml').read_text()))
         deployment = next(d for d in docs if d['kind'] == 'Deployment')
         pod = deployment['spec']['template']['spec']
         volumes = {v['name']: v for v in pod['volumes']}
-        self.assertEqual(volumes['langfuse-credentials']['secret'], {
-            'secretName': 'hermes-langfuse', 'defaultMode': 0o440,
-            'items': [{'key': 'public-key', 'path': 'public-key'},
-                      {'key': 'secret-key', 'path': 'secret-key'}],
-        })
-        self.assertEqual(volumes['langfuse-key-source']['configMap'], {
-            'name': 'hermes-langfuse-key-source', 'defaultMode': 0o444,
-            'items': [{'key': 'langfuse-key-source.py', 'path': 'langfuse-key-source.py'}],
-        })
+        self.assertFalse(any(name.startswith('langfuse-') for name in volumes))
         self.assertEqual(volumes['data']['persistentVolumeClaim']['claimName'], 'hermes-data')
         container = next(c for c in pod['containers'] if c['name'] == 'hermes')
         mounts = {m['name']: m for m in container['volumeMounts']}
-        for name, path in [('langfuse-credentials', '/var/run/hermes-langfuse'),
-                           ('langfuse-key-source', '/langfuse-key-source')]:
-            self.assertEqual(mounts[name], {'name': name, 'mountPath': path, 'readOnly': True})
+        self.assertFalse(any(name.startswith('langfuse-') for name in mounts))
         for container in pod.get('initContainers', []):
             self.assertFalse(any(m['name'].startswith('langfuse-')
                                  for m in container.get('volumeMounts', [])))
         self.assertEqual(deployment['spec']['strategy']['type'], 'Recreate')
         self.assertFalse(pod['automountServiceAccountToken'])
 
-    def test_helper_configmap_matches_tested_source_and_is_selected(self):
-        source = ROOT / 'hermes/profiles/house-manager/langfuse-key-source.py'
-        manifest = yaml.safe_load((ROOT / 'hermes/profiles/house-manager/langfuse-key-source.yaml').read_text())
-        self.assertEqual(manifest['kind'], 'ConfigMap')
-        self.assertEqual(manifest['metadata'], {
-            'name': 'hermes-langfuse-key-source', 'namespace': 'hermes'})
-        self.assertEqual(manifest['data'], {'langfuse-key-source.py': source.read_text()})
-        app = yaml.safe_load((ROOT / 'argocd/apps/hermes.yaml').read_text())
-        self.assertIn('langfuse-key-source.yaml',
-                      app['spec']['source']['directory']['include'].strip('{}').split(','))
-        self.assertNotIn('automated', app['spec']['syncPolicy'])
 
 
 if __name__ == '__main__':

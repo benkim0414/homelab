@@ -1,5 +1,9 @@
 # Langfuse recovery tooling
 
+> Historical recovery documentation: cluster Langfuse is retired from desired state.
+> See [retirement scope](../README.md); retain NAS backups. Recovery commands are not
+> current deployment instructions and require a newly reviewed plan.
+
 These tools support the bounded recovery procedure in
 [RECOVERY-FIRST.md](../RECOVERY-FIRST.md) and the acceptance criteria in
 [BACKUP.md](../BACKUP.md). Publishing source is not operational authorization.

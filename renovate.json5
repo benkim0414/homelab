@@ -13,10 +13,10 @@
     "managerFilePatterns": ["/^argocd/.+\\.ya?ml$/"]
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^(?:argocd|gerrit|herdr|hermes|hindsight|home-assistant|immich|kube-vip|langfuse|longhorn|metallb|monitoring|openclaw|renovate|tailscale|traefik|vaultwarden)/.+\\.ya?ml$/"]
+    "managerFilePatterns": ["/^(?:argocd|gerrit|herdr|hermes|hindsight|home-assistant|immich|kube-vip|longhorn|metallb|monitoring|openclaw|renovate|tailscale|traefik|vaultwarden)/.+\\.ya?ml$/"]
   },
 
-  "ignorePaths": ["**/examples/**", "**/node_modules/**", "**/.worktrees/**", "**/.renovate-validation/**"],
+  "ignorePaths": ["langfuse/**", "**/examples/**", "**/node_modules/**", "**/.worktrees/**", "**/.renovate-validation/**"],
   "customDatasources": {
     "herdr-amd64": {
       "defaultRegistryUrlTemplate": "https://api.github.com/repos/herdrdev/herdr/releases/latest",
@@ -62,22 +62,6 @@
       "managerFilePatterns": ["/^hindsight/values\\.yaml$/"],
       "matchStrings": ["controlPlane:\\s*\\n  enabled: true\\s*\\n  image:\\s*\\n    tag: (?<currentValue>[\\d.]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
       "depNameTemplate": "ghcr.io/vectorize-io/hindsight-control-plane",
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/^langfuse/values\\.yaml$/"],
-      "matchStrings": ["  image:\\s*\\n    tag: \"(?<currentValue>[\\d.]+)\"", "  web:\\s*\\n    image:\\s*\\n      tag: \"(?<currentValue>[\\d.]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""],
-      "depNameTemplate": "docker.langfuse.com/langfuse/langfuse",
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/^langfuse/values\\.yaml$/"],
-      "matchStrings": ["  worker:\\s*\\n    image:\\s*\\n      tag: \"(?<currentValue>[\\d.]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""],
-      "depNameTemplate": "docker.langfuse.com/langfuse/langfuse-worker",
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker"
     },
@@ -162,50 +146,6 @@
       "matchFileNames": ["gerrit/**"],
       "matchPackageNames": ["docker.io/nginxinc/nginx-unprivileged"],
       "allowedVersions": "/^1\\.28\\.\\d+-alpine$/"
-    },
-    {
-      "description": "Review Langfuse chart and explicit web/worker overrides together",
-      "matchPackageNames": ["langfuse", "docker.langfuse.com/langfuse/**"],
-      "groupName": "langfuse",
-      "prBodyNotes": ["Review startup migrations and coordinated PostgreSQL/ClickHouse/SeaweedFS/Valkey recovery. The disposable-data stance is not a verified durable backup. Preserve stable keys and ClickHouse ARM64 placement."]
-    },
-    {
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["docker.langfuse.com/langfuse/**"],
-      "allowedVersions": "/^4\\.\\d+\\.\\d+$/"
-    },
-    {
-      "description": "Preserve Langfuse PostgreSQL 18 and unsuffixed image variant",
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["langfuse/**"],
-      "matchPackageNames": ["postgres"],
-      "versioning": "docker",
-      "allowedVersions": "/^18(?:\\.\\d+){0,2}$/",
-      "groupName": "langfuse-postgresql"
-    },
-    {
-      "description": "Keep Langfuse Valkey on its reviewed 8.0 release line",
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["langfuse/**"],
-      "matchPackageNames": ["docker.io/valkey/valkey"],
-      "allowedVersions": "/^8\\.0(?:\\.\\d+)?$/",
-      "groupName": "langfuse-valkey"
-    },
-    {
-      "description": "Keep ClickHouse on its reviewed 26.8 release line",
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["langfuse/**"],
-      "matchPackageNames": ["clickhouse/clickhouse-server"],
-      "allowedVersions": "/^26\\.8\\.\\d+\\.\\d+$/",
-      "groupName": "langfuse-clickhouse"
-    },
-    {
-      "description": "Keep SeaweedFS server and bucket hook aligned on major 4",
-      "matchDatasources": ["docker"],
-      "matchFileNames": ["langfuse/**"],
-      "matchPackageNames": ["chrislusf/seaweedfs"],
-      "allowedVersions": "/^4\\.\\d+(?:\\.\\d+)?$/",
-      "groupName": "langfuse-objectstore"
     },
     {
       "description": "Group Immich packages together",

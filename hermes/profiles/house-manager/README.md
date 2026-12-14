@@ -8,10 +8,11 @@ One personal Hermes agent with browser chat over Tailscale HTTPS. The ArgoCD
 Application tracks `main`, uses manual sync, and has no cascading-delete finalizer.
 This directory declares the deployment; it is not evidence of a live rollout.
 
-Private metadata-only tracing is prepared in [the Langfuse runbook](../../../langfuse/README.md).
-Do not roll out the new tracing Secret references until `hermes-langfuse` exists
-in this namespace and the server is healthy. Plugin enrollment is profile-scoped;
-the ConfigMap remains an absent-file seed and does not overwrite persisted config.
+Cluster Langfuse wiring is removed; see [the retirement boundary](../../../langfuse/README.md).
+The agent verified profile plugin/source disablement and an operator-approved
+targeted idle-window restart; see the [retirement evidence](../../../reports/2026-12-14-langfuse-retirement.md).
+Removing manifest environment variables alone does not disable an enrolled
+plugin. Do not overwrite persisted config or change providers/authentication.
 
 ## Runtime and storage
 

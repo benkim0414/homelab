@@ -21,7 +21,38 @@
   "external_crds": [
     "https://raw.githubusercontent.com/k3s-io/helm-controller/v0.16.15/pkg/crds/yaml/generated/helm.cattle.io_helmchartconfigs.yaml"
   ],
-  "exceptions": [],
+  "exceptions": [
+    {
+      "rule": "storage-removal",
+      "resource": "/PersistentVolumeClaim/langfuse/langfuse-clickhouse-data",
+      "reason": "Operator-approved permanent cluster Langfuse retirement; retain NAS backups and unrelated Hermes storage.",
+      "document": "langfuse/README.md"
+    },
+    {
+      "rule": "storage-removal",
+      "resource": "apps/StatefulSet/langfuse/langfuse-clickhouse",
+      "reason": "Operator-approved permanent cluster Langfuse retirement; retain NAS backups and unrelated Hermes storage.",
+      "document": "langfuse/README.md"
+    },
+    {
+      "rule": "storage-removal",
+      "resource": "/PersistentVolumeClaim/langfuse/langfuse-s3-data",
+      "reason": "Operator-approved permanent cluster Langfuse retirement; retain NAS backups and unrelated Hermes storage.",
+      "document": "langfuse/README.md"
+    },
+    {
+      "rule": "storage-removal",
+      "resource": "/PersistentVolumeClaim/langfuse/langfuse-redis",
+      "reason": "Operator-approved permanent cluster Langfuse retirement; retain NAS backups and unrelated Hermes storage.",
+      "document": "langfuse/README.md"
+    },
+    {
+      "rule": "storage-removal",
+      "resource": "apps/StatefulSet/langfuse/langfuse-postgresql",
+      "reason": "Operator-approved permanent cluster Langfuse retirement; retain NAS backups and unrelated Hermes storage.",
+      "document": "langfuse/README.md"
+    }
+  ],
   "generated_fields": [
     {
       "kind": "Secret",
