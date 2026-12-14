@@ -52,6 +52,12 @@ cover the three former standalone PVCs and two StatefulSets; remove these once
 the comparison base includes retirement. General storage and manual-sync guards
 are unchanged. Local checks are separate from all live results above.
 
+After PR #140 merged as `364dfa3e70aee76331688aa82b293b93a367e18b`,
+verification against that baseline correctly rejected those five exceptions as
+stale. The follow-up removes only those exceptions and updates this record;
+full verification then passes with no policy exceptions. The pre-retirement
+comparison above documents the original transition, not a current test command.
+
 Additional local results:
 
 - Langfuse-focused suite: 339 tests, successful with 25 dependency/native-fixture
