@@ -57,13 +57,13 @@ effects.
 
 ## Validation and one-time storage review
 
-Run the [repository checks](../verification/README.md) against the pre-retirement
-base `431e02f`. Exact `storage-removal` exceptions in `verification/config.json`
-record the operator-approved deletion of the old ClickHouse, SeaweedFS and
-Valkey PVCs and ClickHouse/PostgreSQL StatefulSets. The PostgreSQL claim is a
-StatefulSet claim template; the chart's Valkey store is Deployment/PVC.
-They do not authorize deleting other storage, NAS archives or credentials, and do
-not weaken the general storage guard. Remove these one-time exceptions in a
-follow-up once the comparison base includes retirement (stale exceptions fail).
+Retirement merged in [PR #140](https://github.com/benkim0414/homelab/pull/140),
+commit `364dfa3e70aee76331688aa82b293b93a367e18b`. Run the
+[repository checks](../verification/README.md) against that or a later retired
+baseline. The five exact `storage-removal` exceptions used for the transition
+have been removed: stale-exception rejection was reproduced against the merged
+baseline, then verification passed without exceptions. General storage guards
+remain unchanged. Those historical exceptions never authorized deleting other
+storage, NAS archives or credentials.
 Historical archive tests remain offline; there is no Langfuse chart rollout test
 because no chart is selected. Local tests and renders must not contact the cluster.
