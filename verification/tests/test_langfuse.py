@@ -1,6 +1,8 @@
-"""Static contracts for the private Langfuse installation."""
+"""Retirement boundaries and offline witnesses for historical recovery helpers."""
 from pathlib import Path
 import os
+import importlib.util
+import json
 import subprocess
 import tempfile
 import unittest
@@ -14,22 +16,33 @@ def load(path):
 
 
 class LangfuseTests(unittest.TestCase):
-    def test_manual_application_and_explicit_sources(self):
-        app = load('argocd/apps/langfuse.yaml')
-        self.assertNotIn('finalizers', app['metadata'])
-        self.assertNotIn('automated', app['spec'].get('syncPolicy', {}))
-        sources = app['spec']['sources']
-        chart = next(s for s in sources if 'chart' in s)
-        self.assertEqual(chart['chart'], 'langfuse')
-        self.assertEqual(chart['targetRevision'], '2.2.4')
-        self.assertEqual(chart['helm']['releaseName'], 'langfuse')
-        self.assertEqual(chart['helm']['valueFiles'], ['$repo/langfuse/values.yaml'])
-        raw = next(s for s in sources if s.get('path') == 'langfuse')
-        self.assertEqual(raw['directory']['include'],
-                         '{namespace.yaml,clickhouse.yaml,objectstore.yaml,network-policy.yaml,tailscale-ingress.yaml,*-sealed-secret.yaml}')
+    def test_cluster_deployment_is_retired(self):
+        self.assertFalse((ROOT / 'argocd/apps/langfuse.yaml').exists())
+        self.assertEqual(load('argocd/apps.yaml')['spec']['source']['directory']['exclude'],
+                         '{honcho.yaml,flannel-ipam-cleanup.yaml,langfuse.yaml}')
+        for path in (ROOT / 'argocd/apps').glob('*.yaml'):
+            self.assertNotIn('langfuse', path.read_text())
+        # No normally discoverable deployment inputs, including ciphertext.
+        self.assertEqual(list((ROOT / 'langfuse').glob('*.yaml')), [])
+
+    def test_verifier_discovers_no_langfuse_sources_or_resources(self):
+        spec = importlib.util.spec_from_file_location('retirement_verify', ROOT / 'scripts/verify.py')
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        apps, _, raw, charts = verifier.read_repo(ROOT, json.loads(verifier.CONFIG.read_text()))
+        self.assertNotIn('langfuse', {a['metadata']['name'] for a in apps})
+        self.assertFalse(any(entry[1].get('chart') == 'langfuse' for entry in charts))
+        for entry in raw:
+            resource = entry['resource']
+            self.assertNotEqual(resource.get('metadata', {}).get('namespace'), 'langfuse')
+            self.assertFalse(resource.get('kind') == 'Namespace' and
+                             resource['metadata']['name'] == 'langfuse')
+        # Archive suffixes must remain outside normal Argo directory selection.
+        source = {'path': 'langfuse/archive', 'directory': {}}
+        self.assertEqual(verifier.selected(ROOT, source), [])
 
     def test_stable_secrets_and_private_single_node_stores(self):
-        values = load('langfuse/values.yaml')
+        values = load('langfuse/archive/values.yaml.retired')
         app = values['langfuse']
         for item in (app['salt'], app['encryptionKey'], app['nextauth']['secret']):
             self.assertEqual(item['secretKeyRef']['name'], 'langfuse-app-credentials')
@@ -53,7 +66,7 @@ class LangfuseTests(unittest.TestCase):
         self.assertEqual(values['redis']['deploymentStrategy'], 'Recreate')
 
     def test_objectstore_has_no_cluster_permissions_or_generated_credentials(self):
-        docs = list(yaml.safe_load_all((ROOT / 'langfuse/objectstore.yaml').read_text()))
+        docs = list(yaml.safe_load_all((ROOT / 'langfuse/archive/objectstore.yaml.retired').read_text()))
         self.assertEqual({d['kind'] for d in docs},
                          {'ConfigMap', 'PersistentVolumeClaim', 'Service', 'Deployment', 'Job'})
         deployment = next(d for d in docs if d['kind'] == 'Deployment')
@@ -70,7 +83,7 @@ class LangfuseTests(unittest.TestCase):
         self.assertFalse(job['spec']['template']['spec']['automountServiceAccountToken'])
 
     def test_clickhouse_volume_and_sandbox(self):
-        docs = list(yaml.safe_load_all((ROOT / 'langfuse/clickhouse.yaml').read_text()))
+        docs = list(yaml.safe_load_all((ROOT / 'langfuse/archive/clickhouse.yaml.retired').read_text()))
         claim = next(d for d in docs if d['kind'] == 'PersistentVolumeClaim')
         self.assertEqual(claim['metadata']['name'], 'langfuse-clickhouse-data')
         self.assertEqual(claim['spec']['storageClassName'], 'longhorn')
@@ -87,7 +100,7 @@ class LangfuseTests(unittest.TestCase):
         self.assertEqual(pod['containers'][0]['securityContext']['capabilities']['drop'], ['ALL'])
 
     def test_bucket_hook_is_idempotent_and_checks_creation(self):
-        docs = list(yaml.safe_load_all((ROOT / 'langfuse/objectstore.yaml').read_text()))
+        docs = list(yaml.safe_load_all((ROOT / 'langfuse/archive/objectstore.yaml.retired').read_text()))
         job = next(d for d in docs if d['kind'] == 'Job')
         script = job['spec']['template']['spec']['containers'][0]['args'][0]
         subprocess.run(['/bin/bash', '-n'], input=script, text=True, check=True)
@@ -122,39 +135,12 @@ class LangfuseTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('Bucket creation not verified', result.stdout)
 
-    def test_hermes_launch_configuration(self):
-        documents = list(yaml.safe_load_all((ROOT / 'hermes/profiles/house-manager/deployment.yaml').read_text()))
-        deployment = next(d for d in documents if d['kind'] == 'Deployment')
-        container = next(c for c in deployment['spec']['template']['spec']['containers']
-                         if c['name'] == 'hermes')
-        env = {entry['name']: entry for entry in container['env']}
-        expected = {
-            'HERMES_LANGFUSE_BASE_URL': 'http://langfuse-web.langfuse.svc.cluster.local:3000',
-            'HERMES_LANGFUSE_CAPTURE': 'metadata',
-            'HERMES_LANGFUSE_ENV': 'homelab-cluster',
-            'HERMES_LANGFUSE_SAMPLE_RATE': '1',
-            'OTEL_SERVICE_NAME': 'hermes-cluster',
-        }
-        for name, value in expected.items():
-            self.assertEqual(env[name]['value'], value)
-        for name, key in [('HERMES_LANGFUSE_PUBLIC_KEY', 'public-key'),
-                          ('HERMES_LANGFUSE_SECRET_KEY', 'secret-key')]:
-            self.assertEqual(env[name]['valueFrom']['secretKeyRef'],
-                             {'name': 'hermes-langfuse', 'key': key})
-        include = load('argocd/apps/hermes.yaml')['spec']['source']['directory']['include']
-        self.assertIn('langfuse-sealed-secret.yaml', include.strip('{}').split(','))
-
-    def test_hermes_has_only_web_endpoint_exception(self):
-        policy = load('hermes/profiles/house-manager/network-policy.yaml')
-        rules = [r for r in policy['spec']['egress'] if any(
-            p.get('namespaceSelector', {}).get('matchLabels', {}).get(
-                'kubernetes.io/metadata.name') == 'langfuse' for p in r.get('to', []))]
-        self.assertEqual(len(rules), 1)
-        self.assertEqual(rules[0]['ports'], [{'protocol': 'TCP', 'port': 3000}])
-        self.assertEqual(rules[0]['to'][0]['podSelector']['matchLabels'], {
-            'app.kubernetes.io/instance': 'langfuse',
-            'app.kubernetes.io/name': 'langfuse',
-            'app.kubernetes.io/component': 'web'})
+    def test_hermes_cluster_wiring_is_absent(self):
+        for name in ('deployment.yaml', 'network-policy.yaml', 'configmap.yaml'):
+            self.assertNotIn('langfuse', (ROOT / 'hermes/profiles/house-manager' / name).read_text().lower())
+        self.assertNotIn('langfuse', (ROOT / 'argocd/apps/hermes.yaml').read_text())
+        self.assertFalse((ROOT / 'hermes/profiles/house-manager/langfuse-sealed-secret.yaml').exists())
+        self.assertFalse((ROOT / 'hermes/profiles/house-manager/langfuse-key-source.yaml').exists())
 
 
 if __name__ == '__main__':

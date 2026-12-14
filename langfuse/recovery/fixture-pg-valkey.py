@@ -449,7 +449,7 @@ def main():
         return
     for executable in ('bwrap', 'systemd-run', 'systemctl'):
         require(shutil.which(executable), 'missing prerequisite: ' + executable)
-    values = (REPO / 'langfuse/values.yaml').read_text()
+    values = (REPO / 'langfuse/archive/values.yaml.retired').read_text()
     require(all(ref.split(':', 1)[1] in values for ref in
                 (image.removeprefix('docker.io/').split('/')[-1] for image in PINS.values())),
             'production pins changed; review fixture pins')

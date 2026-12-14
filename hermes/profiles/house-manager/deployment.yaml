@@ -110,26 +110,6 @@ spec:
               value: /opt/data
             - name: HERMES_WRITE_SAFE_ROOT
               value: /opt/data
-            - name: HERMES_LANGFUSE_BASE_URL
-              value: http://langfuse-web.langfuse.svc.cluster.local:3000
-            - name: HERMES_LANGFUSE_CAPTURE
-              value: metadata
-            - name: HERMES_LANGFUSE_ENV
-              value: homelab-cluster
-            - name: HERMES_LANGFUSE_SAMPLE_RATE
-              value: "1"
-            - name: OTEL_SERVICE_NAME
-              value: hermes-cluster
-            - name: HERMES_LANGFUSE_PUBLIC_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: hermes-langfuse
-                  key: public-key
-            - name: HERMES_LANGFUSE_SECRET_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: hermes-langfuse
-                  key: secret-key
             - name: HERMES_DASHBOARD
               value: "1"
             - name: HERMES_DASHBOARD_HOST
@@ -181,12 +161,6 @@ spec:
             - name: healthcheck
               mountPath: /healthcheck
               readOnly: true
-            - name: langfuse-credentials
-              mountPath: /var/run/hermes-langfuse
-              readOnly: true
-            - name: langfuse-key-source
-              mountPath: /langfuse-key-source
-              readOnly: true
             - name: runtime-context-overlay
               mountPath: /opt/hermes/gateway/session_policy.py
               subPath: gateway/session_policy.py
@@ -227,22 +201,6 @@ spec:
             items:
               - key: healthcheck.py
                 path: healthcheck.py
-        - name: langfuse-credentials
-          secret:
-            secretName: hermes-langfuse
-            defaultMode: 0440
-            items:
-              - key: public-key
-                path: public-key
-              - key: secret-key
-                path: secret-key
-        - name: langfuse-key-source
-          configMap:
-            name: hermes-langfuse-key-source
-            defaultMode: 0444
-            items:
-              - key: langfuse-key-source.py
-                path: langfuse-key-source.py
 ---
 apiVersion: v1
 kind: Service

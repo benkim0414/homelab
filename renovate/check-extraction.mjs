@@ -37,13 +37,8 @@ find('gerrit/statefulset.yaml', 'docker.io/gerritcodereview/gerrit');
 find('gerrit/statefulset.yaml', 'docker.io/nginxinc/nginx-unprivileged');
 find('herdr/deployment.yaml', 'ghcr.io/benkim0414/hermes-herdr');
 find('hindsight/values.yaml', 'ghcr.io/vectorize-io/hindsight-control-plane');
-find('langfuse/values.yaml', 'docker.langfuse.com/langfuse/langfuse');
-find('langfuse/values.yaml', 'docker.langfuse.com/langfuse/langfuse-worker');
-find('langfuse/values.yaml', 'postgres');
-find('langfuse/values.yaml', 'docker.io/valkey/valkey');
-find('langfuse/clickhouse.yaml', 'clickhouse/clickhouse-server');
-assert.equal(find('langfuse/objectstore.yaml', 'chrislusf/seaweedfs').length, 2,
-  'SeaweedFS server and initialization hook must both be extracted');
+assert(!rows.some(r => r.packageFile.startsWith('langfuse/')),
+  'Retired Langfuse fixtures must not generate update proposals');
 find('monitoring/loki-values.yaml', 'docker.io/grafana/loki');
 for (const profile of ['learning-coach', 'career-advisor']) {
   find(`hermes/profiles/${profile}/resources.yaml`, 'nousresearch/hermes-agent');
@@ -86,9 +81,6 @@ assert.equal(policy('immich/postgresql.yaml', 'ghcr.io/immich-app/postgres').ena
 for (const [file, name, allowed, denied] of [
   ['gerrit/statefulset.yaml', 'docker.io/gerritcodereview/gerrit', '3.14.7', '3.15.0'],
   ['gerrit/statefulset.yaml', 'docker.io/nginxinc/nginx-unprivileged', '1.28.3-alpine', '1.28.3-bookworm'],
-  ['langfuse/values.yaml', 'postgres', '18.1', '19'],
-  ['langfuse/values.yaml', 'docker.io/valkey/valkey', '8.0.6', '9.0'],
-  ['langfuse/clickhouse.yaml', 'clickhouse/clickhouse-server', '26.8.37.1', '26.9.1.1'],
   ['hindsight/pg-backup-cronjob.yaml', 'pgvector/pgvector', '0.8.2-pg17-bookworm', '0.8.2-pg18-bookworm'],
   ['immich/pg-backup-cronjob.yaml', 'ghcr.io/immich-app/postgres',
     '16-vectorchord0.4.3-pgvectors0.2.0', '17-vectorchord0.4.3-pgvectors0.2.0'],
@@ -98,6 +90,4 @@ for (const [file, name, allowed, denied] of [
   const re = new RegExp(rule.allowedVersions.slice(1, -1));
   assert(re.test(allowed) && !re.test(denied), `Constraint failed: ${name}`);
 }
-assert.equal(policy('langfuse/values.yaml', 'docker.langfuse.com/langfuse/langfuse-worker').groupName, 'langfuse');
-assert.equal(policy('langfuse/values.yaml', 'postgres').groupName, 'langfuse-postgresql');
 console.log(`Extraction and rule assertions passed (${rows.length} dependency records, duplicate regex extraction removed).`);

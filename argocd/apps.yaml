@@ -11,6 +11,7 @@ spec:
     path: argocd/apps
     directory:
       include: '*.yaml'
+      exclude: '{honcho.yaml,flannel-ipam-cleanup.yaml,langfuse.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

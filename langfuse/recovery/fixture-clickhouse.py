@@ -197,7 +197,7 @@ def main():
         require({p.name for p in run.iterdir()} == {'attempt.json', 'image.json'}, 'fresh reservation required')
         worker(root, run)
         return
-    require(PIN.removeprefix('docker.io/') in (REPO / 'langfuse/clickhouse.yaml').read_text(), 'production pin changed')
+    require(PIN.removeprefix('docker.io/') in (REPO / 'langfuse/archive/clickhouse.yaml.retired').read_text(), 'production pin changed')
     for exe in ('bwrap', 'systemd-run', 'systemctl'):
         require(shutil.which(exe), 'missing prerequisite: ' + exe)
     root, metadata = shared.prepare('clickhouse')

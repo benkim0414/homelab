@@ -24,8 +24,8 @@ Dependency Dashboard for pending updates and lookup failures.
 | Dependency | Detection and review |
 | --- | --- |
 | Helm charts | ArgoCD sources under `argocd/`, including OCI charts and Renovate itself |
-| Runtime and backup images | Kubernetes manifests in app directories, including Gerrit and Langfuse; existing digests remain pinned |
-| Helm runtime overrides | Helm-values extraction plus scoped Hindsight control-plane and Langfuse web/worker regex managers; explicit overrides must be reviewed with chart proposals |
+| Runtime and backup images | Kubernetes manifests in app directories, including Gerrit; existing digests remain pinned |
+| Helm runtime overrides | Helm-values extraction plus a scoped Hindsight control-plane regex manager; explicit overrides must be reviewed with chart proposals |
 | Herdr | Custom HTTP datasources group legacy TUI/Core version and SHA256 pins for AMD64/ARM64, with Herdr-only PR automerge after CI. The tested main image workflow advances both deployment digests. Ordinary custom-image proposals remain disabled; no latest-tag policy. See [automatic release policy](../herdr/AUTO-UPDATES.md). |
 | Immich, kube-vip and Vaultwarden values tags | Custom regex managers provide the image repository omitted from values |
 | K3s | Custom regex manager tracks `k3s_version` in the Ansible inventory through `k3s-io/k3s` GitHub releases, including `+k3s` revision updates |
@@ -49,12 +49,11 @@ a recent successful backup before rollout. Current allowed tags can legitimately
 produce no version update; inspect the dashboard rather than assuming a pin is
 untracked.
 
-Langfuse PostgreSQL remains on major 18 without an OS-variant switch, Valkey on
-8.0, ClickHouse on 26.8, and SeaweedFS on major 4. Database proposals are separate
-from Langfuse chart/web/worker proposals. Gerrit proposals stay on 3.14 and its
-proxy on 1.28 Alpine; review declared site version/config regeneration, Java,
-Gitiles, schema/reindex and cold-site recovery before deployment. Langfuse
-rollouts require its documented coordinated recovery/disposable-data review.
+Cluster Langfuse is retired. `langfuse/**` is ignored, including retained offline
+recovery fixtures and desktop plugin source; no update proposals are expected.
+Gerrit proposals stay on 3.14 and its proxy on 1.28 Alpine; review declared site
+version/config regeneration, Java, Gitiles, schema/reindex and cold-site recovery
+before deployment.
 These constraints propose updates, not permission to migrate data.
 
 Loki's chart remains deliberately held at 7.3.0; runtime images remain tracked
