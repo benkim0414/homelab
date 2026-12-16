@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: verify-runtime-context
-          image: nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761
+          image: nousresearch/hermes-agent:v1.0.5@sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a
           command: [/opt/hermes/.venv/bin/python, -B, /runtime-patch/init_overlay.py]
           securityContext:
             runAsNonRoot: true
@@ -50,7 +50,7 @@ spec:
             - name: runtime-context-overlay
               mountPath: /runtime-overlay
         - name: seed-config
-          image: nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761
+          image: nousresearch/hermes-agent:v1.0.5@sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a
           command: [/opt/hermes/.venv/bin/python, -B, -c]
           args:
             - |
@@ -89,7 +89,7 @@ spec:
               readOnly: true
       containers:
         - name: hermes
-          image: nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761
+          image: nousresearch/hermes-agent:v1.0.5@sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a
           # Keep the official entrypoint: s6 bootstraps as root, then drops
           # gateway/dashboard/tool processes to hermes (UID/GID 10000).
           args: [gateway, run]
