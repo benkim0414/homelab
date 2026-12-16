@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: seed-config
-          image: ghcr.io/openclaw/openclaw:2026.12.5@sha256:e997d3d7dd51bcbdbad85508029569f4a73eac63c8bf064757f58b5e03e24d7d
+          image: ghcr.io/openclaw/openclaw:2026.12.13@sha256:9e97ea5550ee4ebfc5074ab11b137a77fbd685058b84813ea335c8205e4ea141
           command: [node, -e]
           args:
             - |
@@ -65,7 +65,7 @@ spec:
               readOnly: true
       containers:
         - name: gateway
-          image: ghcr.io/openclaw/openclaw:2026.12.5@sha256:e997d3d7dd51bcbdbad85508029569f4a73eac63c8bf064757f58b5e03e24d7d
+          image: ghcr.io/openclaw/openclaw:2026.12.13@sha256:9e97ea5550ee4ebfc5074ab11b137a77fbd685058b84813ea335c8205e4ea141
           # Preserve the official tini/Node entrypoint and its migration lock.
           args: [node, openclaw.mjs, gateway, run]
           securityContext:
