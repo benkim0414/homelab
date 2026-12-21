@@ -18,6 +18,17 @@ defaultSettings:
 defaultBackupStore:
   backupTarget: nfs://192.168.0.40:/longhorn-backups
 
+# Longhorn 1.13.1 renders the V1 iSCSI TCP/3260 ingress rule only when
+# initiator CIDRs are set. Kubelet iSCSI initiators use the node IPs; keep
+# this list aligned with `kubectl get nodes` InternalIP addresses.
+networkPolicies:
+  v1DataEngineInitiatorSourceCIDRs:
+    - 192.168.0.11/32
+    - 192.168.0.12/32
+    - 192.168.0.13/32
+    - 192.168.0.14/32
+    - 192.168.0.22/32
+
 persistence:
   defaultClass: true
   defaultClassReplicaCount: 2
