@@ -16,7 +16,8 @@ NEW_KEY_FIELDS=('LEARNING_COACH_API_KEY','CAREER_ADVISOR_API_KEY',
 RELEASE_GATES=('published_image_digest','sealed_credentials','legacy_live_metadata',
                'backup_restore_evidence','reviewed_startup_migrations',
                'production_provider_compatibility','reviewed_manual_sync_and_rollback')
-BASELINE='c2dbb6eed77fe85d414597880161a05283957fb1'
+# Re-baselined for the reviewed pgvector 0.8.7 image-only update (PR #143).
+BASELINE='2910f81ccb712c595d0d74936c595633c3b8afc3'
 ACTIVE_PATHS=('hindsight/api.yaml','hindsight/postgresql.yaml','hindsight/storage.yaml',
               'hindsight/values.yaml','argocd/apps/hindsight.yaml',
               'hindsight/initialize-bank-job.yaml','hindsight/pg-backup-cronjob.yaml')

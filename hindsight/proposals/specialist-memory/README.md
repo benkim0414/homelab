@@ -2,7 +2,11 @@
 
 Status: review-only draft. Not deployable. No publication, credential creation,
 cluster changes, specialist activation or Git publication is authorized here.
-Baseline: merged PR 123, `c2dbb6eed77fe85d414597880161a05283957fb1`.
+Baseline: pgvector 0.8.7 image update `2910f81ccb712c595d0d74936c595633c3b8afc3`
+(PR #143), re-reviewed from merged PR 123
+`c2dbb6eed77fe85d414597880161a05283957fb1`. The only active-manifest delta is
+the PostgreSQL and backup-runner image/digest; proposal scope and exclusions are
+unchanged.
 
 The proposal lives outside the Hindsight Application's explicit file selection.
 `deployment-patch.json.template` is a strategic-merge PATCH, not a full manifest and not
@@ -187,7 +191,7 @@ From this worktree:
 ```sh
 verification/venv/bin/python -B -m unittest discover -s verification/tests -p test_specialist_memory_proposal.py
 verification/venv/bin/python -B hindsight/proposals/specialist-memory/check_proposal.py --check
-verification/venv/bin/python scripts/verify.py --all --base c2dbb6eed77fe85d414597880161a05283957fb1
+verification/venv/bin/python scripts/verify.py --all --base 2910f81ccb712c595d0d74936c595633c3b8afc3
 git diff --check
 ```
 
