@@ -195,8 +195,8 @@ and [published API](https://hermes-agent.nousresearch.com/docs/developer-guide/p
 
 The v0.23.2 review above remains historical and its five byte pins are retained.
 `render.py:RECIPES` now accepts **only a complete exact v0.23.2 or v1.0.3 input
-inventory**; mixed versions, extra/missing inputs, drift and double application
-refuse. It does not dispatch by a caller-provided version string. The transforms,
+inventory** (v1.0.5 is byte-identical and shares the v1.0.3 recipe); mixed
+versions, extra/missing inputs, drift and double application refuse. It does not dispatch by a caller-provided version string. The transforms,
 lease admission/cancellation boundary and narrow public accessors are unchanged.
 
 The target image is
@@ -228,7 +228,7 @@ Reviewed target changes relevant to this seam:
   `ask_viewer_result(cancelled=...)` argument. The real request loop still checks
   the predicate and retires pending cards.
 
-Reproduce the current target fixture regression without cluster access:
+Reproduce the v1.0.3 fixture regression without cluster access:
 
 ```sh
 TOOLS=hermes/profiles/house-manager/tools
@@ -247,6 +247,32 @@ checksum assertion remains intact.
 Run the v0.23.2 fixture suite separately with `capture_public_sources.py
 --upstream --version v0.23.2` and its own output root; its hashes and transform
 history are preserved, not claimed as target runtime acceptance.
+
+## v1.0.5 candidate note (shared byte recipe)
+
+The v1.0.5 image
+`nousresearch/hermes-agent:v1.0.5@sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a`
+(source commit `e84079c39520fd83a678a41cbeaab2c01dc4c114`) has the same five
+overlay inputs and executor fixture as v1.0.3. `RECIPES` therefore keeps one
+shared v1.0.3 byte identity rather than pretending the versions are
+distinguishable; `UPSTREAM_COMMITS` and `FIXTURE_RECIPES` include v1.0.5 for
+fixture download. Verify CI downloads v1.0.5 fixtures. The disposable probe
+reports the shared recipe identity; the immutable image digest is the release
+discriminator. The regenerated bundle contains the updated render.py and the
+same rendered output hashes.
+
+Reproduce the v1.0.5 candidate checks:
+
+```sh
+TOOLS=hermes/profiles/house-manager/tools
+python3 "$TOOLS/runtime_context/capture_public_sources.py" --upstream \
+  --version v1.0.5 --output-root "$TOOLS/runtime_context/.test-state/installed"
+HERMES_PUBLIC_SOURCE_FIXTURES="$PWD/$TOOLS/runtime_context/.test-state/installed" \
+  PYTHONPATH="$TOOLS" python3 -m unittest \
+  test_runtime_context test_overlay_bundle test_chat_approval_plugin -v
+PYTHONPATH="$TOOLS" python3 -m runtime_context.build_bundle \
+  --source-root "$TOOLS/runtime_context/.test-state/installed"
+```
 
 `probe_disposable_image.py` provides an offline synthetic target-image probe:
 mount only public tools read-only at `/review-tools`, pass the bundle's public

@@ -21,7 +21,7 @@ model substitution is approved.
 ## Minimal deployment
 
 `resources.yaml` declares only a namespace, a new 2Gi RWO claim and one Deployment.
-The official v1.0.3 multiarch image is the prepared upgrade candidate, not the
+The official v1.0.5 multiarch image is the prepared upgrade candidate, not the
 deployed version; see the [v1 upgrade review](../../UPGRADE-V1.md).
 The image's own `main-wrapper.sh` supports `sleep infinity` and drops its command
 to UID10000. Keep the image entrypoint and exec shim; no image build is needed.

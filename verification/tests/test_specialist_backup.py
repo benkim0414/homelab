@@ -26,7 +26,7 @@ class SpecialistManifestTests(unittest.TestCase):
 
 
     def test_schedules_identity_and_runtime_limits(self):
-        image = 'nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761'
+        image = 'nousresearch/hermes-agent:v1.0.5@sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a'
         for profile, (pvc_uid, _, schedule) in PROFILES.items():
             docs = list(yaml.safe_load_all((ROOT / f'hermes/profiles/{profile}/backup-cronjob.yaml').read_text()))
             self.assertEqual(len(docs), 2)
