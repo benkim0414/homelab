@@ -18,7 +18,9 @@ historical rollout notes as live status.
   AppProject, namespace, chart identity, value-file paths, and raw-file selection.
 - ArgoCD manages itself through `apps/argocd.yaml`, including its Tailscale ingress.
   Self-management does not imply automated sync. Preserve manual sync policies;
-  introducing automated sync or pruning requires explicit rollout review.
+  introducing automated sync or pruning requires explicit rollout review. Approved
+  exceptions are immich, longhorn and tailscale (no prune/self-heal);
+  all other Applications remain manual.
 - Adoption must preserve Helm release identity, chart versions, external Secrets,
   and data volumes. Keep `helm.releaseName: tailscale-operator` for Tailscale.
   Review a complete generated-to-live diff before a sync; matching chart versions

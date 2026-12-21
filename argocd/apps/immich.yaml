@@ -27,5 +27,10 @@ spec:
     server: https://kubernetes.default.svc
     namespace: immich
   syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: false
+      allowEmpty: false
     syncOptions:
       - CreateNamespace=true

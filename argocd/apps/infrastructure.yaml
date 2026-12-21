@@ -108,5 +108,10 @@ spec:
     server: https://kubernetes.default.svc
     namespace: tailscale
   syncPolicy:
+    automated:
+      enabled: true
+      prune: false
+      selfHeal: false
+      allowEmpty: false
     syncOptions:
       - CreateNamespace=true

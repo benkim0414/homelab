@@ -1,8 +1,10 @@
 # ArgoCD on K3s
 
 GitOps continuous delivery for the homelab K3s cluster. ArgoCD watches `main`
-and compares desired and live state. The root and selected child Applications
-currently use manual sync; publishing changes does not automatically deploy them.
+and compares desired and live state. The root and most child Applications use
+manual sync; immich, longhorn and tailscale have operator-approved
+automated sync without pruning or self-healing. Publishing changes deploys only
+those three automatically; all other Applications require an explicit sync.
 Inspect each Application's declared sync policy before planning a rollout.
 
 Operational commands below require task authorization; they are not local tests.
@@ -105,9 +107,9 @@ produce an initial difference. See the adoption sequence below and the
    chart, image and K3s update proposals. For example, an Immich proposal bumps
    `tag:` in `immich/values.yaml` and/or `targetRevision:` in its Application.
 2. You review and merge the PR
-3. ArgoCD detects the change on `main`; review the diff and explicitly sync while
-   the Application uses manual sync. Automatic deployment applies only if that
-   Application's policy is separately changed to enable it.
+3. ArgoCD detects the change on `main`. Immich, Longhorn and Tailscale
+   auto-sync without prune/self-heal; for every other Application, review the
+   diff and explicitly sync while it remains manual.
 4. Verify a recent successful PostgreSQL backup before syncing an upgrade. The scheduled CronJob is not a pre-upgrade gate.
 
 Renovate itself is selected by the root and uses manual sync. Review and sync the

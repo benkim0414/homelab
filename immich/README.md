@@ -59,7 +59,9 @@ helm install immich oci://ghcr.io/immich-app/immich-charts/immich \
 The current deployment is restored and manual ArgoCD adoption is complete.
 Review the full diff before future syncs. The raw manifest include list in
 `argocd/apps/immich.yaml` must cover storage, PostgreSQL, backups,
-SealedSecret and the Tailscale ingress.
+SealedSecret and the Tailscale ingress. The Application now uses approved
+automated sync without prune/self-heal; the offsite-backup manifest remains
+excluded pending replacement credentials and explicit activation.
 
 ## Scheduled backups
 

@@ -147,8 +147,9 @@ These observations are not target-version rollout or independent recovery proof.
 Before separately approved deployment:
 
 - Review the full root/child live diff, CRDs, RBAC, ownership and external Secret
-  references without reading Secret values. Preserve manual sync and no
-  prune/force/replace. Do not use the unpinned historical Helm example below as
+  references without reading Secret values. The Application now has approved
+  automated sync without prune/self-heal; preserve no prune/force/replace and
+  review diffs before merging. Do not use the unpinned historical Helm example below as
   the routine GitOps upgrade path.
 - Verify direct LAN Kubernetes access and independent node/ArgoCD recovery access
   that do not depend on an affected Tailscale proxy. Agree an interruption window:

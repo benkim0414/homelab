@@ -16,10 +16,18 @@ resource_id(resource) := concat("/", ["", resource.kind, object.get(resource.met
 deny contains encode_violation("automated-sync", resource_id(app)) if {
     some app in input.applications
     object.get(object.get(app.spec, "syncPolicy", {}), "automated", null) != null
-    not approved_herdr_auto_sync(app)
+    not approved_auto_sync(app)
 }
 
-# Explicit operator exception: Herdr only, with no pruning/self-healing/empty sync.
+# Explicit operator exceptions: Herdr plus the four apps approved for
+# automated sync. All forbid pruning, self-healing and empty sync.
+auto_sync_config := {"enabled": true, "prune": false, "selfHeal": false, "allowEmpty": false}
+git_repo := "https://github.com/benkim0414/homelab.git"
+
+approved_auto_sync(app) if approved_herdr_auto_sync(app)
+approved_auto_sync(app) if approved_app_auto_sync(app)
+
+# Herdr only, with no pruning/self-healing/empty sync.
 approved_herdr_auto_sync(app) if {
     app.metadata.name == "herdr"
     app.metadata.namespace == "argocd"
@@ -29,6 +37,48 @@ approved_herdr_auto_sync(app) if {
     app.spec.source.path == "herdr"
     app.spec.destination == {"server": "https://kubernetes.default.svc", "namespace": "herdr"}
     app.spec.syncPolicy.automated == {"enabled": true, "prune": false, "selfHeal": false, "allowEmpty": false}
+}
+
+approved_app_identity(app, name, project, namespace) if {
+    app.metadata.name == name
+    app.metadata.namespace == "argocd"
+    app.spec.project == project
+    app.spec.destination == {"server": "https://kubernetes.default.svc", "namespace": namespace}
+    app.spec.syncPolicy.automated == auto_sync_config
+}
+
+approved_repo_source(source) if {
+    source == {"repoURL": git_repo, "targetRevision": "main", "ref": "repo"}
+}
+
+approved_app_auto_sync(app) if {
+    approved_app_identity(app, "immich", "default", "immich")
+    count(app.spec.sources) == 3
+    app.spec.sources[0].repoURL == "ghcr.io/immich-app/immich-charts"
+    app.spec.sources[0].chart == "immich"
+    approved_repo_source(app.spec.sources[1])
+    app.spec.sources[2].repoURL == git_repo
+    app.spec.sources[2].targetRevision == "main"
+    app.spec.sources[2].path == "immich"
+}
+
+approved_app_auto_sync(app) if {
+    approved_app_identity(app, "longhorn", "infrastructure", "longhorn-system")
+    count(app.spec.sources) == 3
+    app.spec.sources[0].repoURL == "https://charts.longhorn.io"
+    app.spec.sources[0].chart == "longhorn"
+    approved_repo_source(app.spec.sources[1])
+    app.spec.sources[2].repoURL == git_repo
+    app.spec.sources[2].targetRevision == "main"
+    app.spec.sources[2].path == "longhorn"
+}
+
+approved_app_auto_sync(app) if {
+    approved_app_identity(app, "tailscale", "infrastructure", "tailscale")
+    count(app.spec.sources) == 2
+    app.spec.sources[0].repoURL == "https://pkgs.tailscale.com/helmcharts"
+    app.spec.sources[0].chart == "tailscale-operator"
+    approved_repo_source(app.spec.sources[1])
 }
 
 deny contains encode_violation("unsafe-sync", resource_id(app)) if {
