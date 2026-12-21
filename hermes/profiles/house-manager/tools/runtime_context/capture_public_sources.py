@@ -33,8 +33,11 @@ V1_0_3_FIXTURE_SHA256 = {
 UPSTREAM_COMMIT = 'ae2a81ccc00e9b7c06301523e5bb09608397149c'
 
 
-UPSTREAM_COMMITS = {'v0.23.2': UPSTREAM_COMMIT, 'v1.0.3': '0d1146454c1f98757ec420f14ab480c29dc8367e'}
-FIXTURE_RECIPES = {'v0.23.2': FIXTURE_SHA256, 'v1.0.3': V1_0_3_FIXTURE_SHA256}
+UPSTREAM_COMMITS = {'v0.23.2': UPSTREAM_COMMIT, 'v1.0.3': '0d1146454c1f98757ec420f14ab480c29dc8367e',
+                    'v1.0.5': 'e84079c39520fd83a678a41cbeaab2c01dc4c114'}
+# v1.0.5's overlay inputs and executor fixture are byte-identical to v1.0.3.
+FIXTURE_RECIPES = {'v0.23.2': FIXTURE_SHA256, 'v1.0.3': V1_0_3_FIXTURE_SHA256,
+                   'v1.0.5': V1_0_3_FIXTURE_SHA256}
 
 def capture(upstream=False, version='v0.23.2') -> dict[str, bytes]:
     inventory = FIXTURE_RECIPES[version]

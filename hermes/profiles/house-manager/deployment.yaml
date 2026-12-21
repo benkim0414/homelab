@@ -16,7 +16,7 @@ spec:
       labels:
         app: hermes
       annotations:
-        checksum/runtime-context: 335d748f62665b8fba1e3fdac3add7369c356af1971172938f176d94869bc26e
+        checksum/runtime-context: f50df1cf31c45e95107178c21122d75b9065061ff4a3636c92728f025b9ab51d
     spec:
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 60
@@ -184,7 +184,7 @@ spec:
       volumes:
         - name: runtime-context-source
           configMap:
-            name: hermes-runtime-context-335d748f6266
+            name: hermes-runtime-context-f50df1cf31c4
             defaultMode: 0444
         - name: runtime-context-overlay
           emptyDir:

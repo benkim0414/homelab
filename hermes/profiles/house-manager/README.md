@@ -19,8 +19,8 @@ plugin. Do not overwrite persisted config or change providers/authentication.
 | Setting | Declaration |
 | --- | --- |
 | Namespace / Application | `hermes` |
-| Desired image candidate | `nousresearch/hermes-agent:v1.0.3`, pinned to a multiarch index digest; not deployed |
-| Architectures | Candidate registry index inspected anonymously on 2026-12-13: Linux AMD64 and ARM64 |
+| Desired image candidate | `nousresearch/hermes-agent:v1.0.5`, pinned to a multiarch index digest; not deployed |
+| Architectures | Candidate registry index inspected anonymously on 2026-12-21: Linux AMD64 and ARM64 |
 | Processes | Official s6 entrypoint, gateway and dashboard in one container |
 | Dashboard | Port 9119; `https://hermes.<tailnet>.ts.net` |
 | Provider | `xai-oauth` / `grok-4.7`; complete the dedicated subscription login before chatting |
@@ -29,8 +29,8 @@ plugin. Do not overwrite persisted config or change providers/authentication.
 | Resources | Request 250m CPU / 1 GiB; limit 2 CPU / 2 GiB |
 
 The image index digest is
-`sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761`.
-The reviewed candidate registry tag is `v1.0.3` (including `v`). See the
+`sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a`.
+The reviewed candidate registry tag is `v1.0.5` (including `v`). See the
 [v1 upgrade review](../../UPGRADE-V1.md) for verification and outstanding gates;
 the live installation remains `v0.23.2` until a separate approved rollout. The gateway,
 init container, browser and both backup runners must use the same reviewed image. Renovate includes this directory for proposals;

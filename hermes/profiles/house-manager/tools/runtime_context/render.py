@@ -1,4 +1,4 @@
-"""Fail-closed, stdlib-only renderer for the reviewed v0.23.2 and v1.0.3 sources.
+"""Fail-closed, stdlib-only renderer for reviewed v0.23.2, v1.0.3 and v1.0.5 sources.
 
 No imports from or execution of the input tree. No in-place runtime editing.
 """
@@ -24,7 +24,9 @@ V1_0_3_SHA256 = {
     'gateway/plugin_command_choice.py': 'ad82885abcfbf5cd662970153713f38f41f59e4bb33566d9889045470ff76a8f',
 }
 
-# Select only a complete reviewed byte inventory; never mix versions.
+# v1.0.5's five overlay inputs are byte-identical to v1.0.3 (verified against
+# upstream commit e84079c39520fd83a678a41cbeaab2c01dc4c114), so both releases
+# share one reviewed module recipe rather than a fabricated distinction.
 RECIPES = {"v0.23.2": BASE_SHA256, "v1.0.3": V1_0_3_SHA256}
 
 def reviewed_version(originals):

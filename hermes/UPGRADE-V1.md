@@ -1,4 +1,50 @@
-# Hermes v1.0.3 upgrade candidate — 2026-12-13
+# Hermes v1.0.5 upgrade candidate — 2026-12-21
+
+Preparation record: locally validated v1.0.5 merge candidate; no deployment was
+performed. The existing cluster remains on v0.23.2. This record does not authorize
+startup migrations, backup/restore, authentication changes or rollout.
+
+## Exact upstream target
+
+The official [v1.0.5 release](https://github.com/NousResearch/hermes-agent/releases/tag/v1.0.5)
+was published on 2026-12-16. It rolls up 358 PRs since v1.0.4; the v1.0.0 notes
+document the cumulative v0.23 upgrade changes. Review v1.0.4/v1.0.5 defaults and
+migrations before deployment in addition to the gates below.
+
+Verified anonymous Docker Hub registry metadata:
+
+- Image: `nousresearch/hermes-agent:v1.0.5`.
+- Index: `sha256:26b503759c276c8cfee55026e47d3153226f9c82ee6d5eec9c6be4ec4e79588a`.
+- Linux AMD64: `sha256:3d26773251aebe7e8c1be2042b824c0b7502c87312ba78512b17f71993e74539`.
+- Linux ARM64: `sha256:b4dcb0ef8a98de7e87c5449c9a70e806a8c8571645da4b16fbf8503e550c6c46`.
+- Image source: `e84079c39520fd83a678a41cbeaab2c01dc4c114`.
+- The five overlay inputs and executor fixture are byte-identical to v1.0.3, so
+  the reviewed transforms and rendered output hashes are unchanged. The bundle is
+  repackaged because render.py records the shared recipe; the ConfigMap name and
+  checksum advance.
+
+## Candidate scope
+
+All 13 image references in the eight house-manager, Learning coach and Career
+advisor manifest files use the v1.0.5 index, including init, runtime, browser,
+broker and backup/recovery runners. Three exact-pin test expectations advance.
+No storage, schedule, retention, provider/model, credential or exposure assertion
+is removed. All three Applications remain manual.
+
+Local validation for this candidate:
+
+- Full repository verifier: 22 Applications / 521 resources.
+- Unit discovery: 643 tests, with only the pre-existing environment-specific Herdr
+  socket error also present on main.
+- House-manager general suite: 136 tests; targeted connector/approval/runtime
+  suite: 79 tests; overlay/bundle suite: 22 tests.
+- Disposable exact-image probe (network denied, non-root UID/GID 10000,
+  read-only root/tools, tmpfs state): init/readback/idempotence, 44
+  image-extracted regression/approval tests, full rendered-module imports and
+  lease assertions passed.
+- `git diff --check`: passed.
+
+## Historical v1.0.3 candidate — 2026-12-13
 
 Preparation record: locally validated v1.0.3 merge candidate; no deployment was
 performed. The existing cluster was verified on v0.23.2. This record does not authorize

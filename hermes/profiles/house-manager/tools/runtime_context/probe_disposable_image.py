@@ -23,6 +23,9 @@ def main():
     source = Path('/opt/hermes')
     originals = {name: (source / name).read_bytes() for name in render.BASE_SHA256}
     version = render.reviewed_version(originals)
+    # v1.0.5's overlay inputs are byte-identical to the v1.0.3 recipe, so
+    # reviewed_version() reports the shared recipe identity. The immutable
+    # image digest in the manifests is the release discriminator.
     assert version == 'v1.0.3', version
     expected = json.loads(os.environ["HERMES_REVIEW_EXPECTED"])
     with tempfile.TemporaryDirectory(prefix='runtime-review-') as directory:
