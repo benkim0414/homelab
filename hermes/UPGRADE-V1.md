@@ -43,6 +43,12 @@ Local validation for this candidate:
   image-extracted regression/approval tests, full rendered-module imports and
   lease assertions passed.
 - `git diff --check`: passed.
+- Isolated restores of the latest house-manager, career-advisor and
+  learning-coach NAS backups: all SQLite integrity checks passed, and the
+  house-manager acceptance workspace hash matched the prior record. Doctor --fix
+  migrated config to 59 on the copies; career/learning doctor passed, while
+  house-manager reached only network-dependent auxiliary OIDC failures. Session
+  schema 35 migration and full gateway boot were not exercised.
 
 ## Historical v1.0.3 candidate — 2026-12-13
 
@@ -125,8 +131,9 @@ sentinel in metadata mode. These are not authenticated production transactions.
    make image-only downgrade insufficient. Do not read/export grants or copy
    another profile's credentials to rehearse. Existing successful backup Jobs are
    not, by themselves, a tested target-version restore.
-2. Review automatic persisted config53->58 and session schema35 changes against
-   scoped configuration. Migration57 can remove the old delegation cap250; PM
+2. Review automatic persisted config migration (v1.0.5 stamps `_config_version: 59`;
+   the v1.0.3 candidate used 58) and session schema35 changes against scoped
+   configuration. Migration57 can remove the old delegation cap250; PM
    startup refreshes dependency environments and collects unused generations.
    Preserve model/provider, quota/no-paid-fallback and lazy-install policy.
 3. Explicitly review new effective defaults rather than treating unchanged YAML
