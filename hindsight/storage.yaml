@@ -12,6 +12,7 @@ spec:
     requests:
       storage: 20Gi
 ---
+# Retained for rollback to the legacy openai-codex provider; api.yaml no longer mounts it.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

@@ -5,7 +5,7 @@ metadata:
   namespace: hindsight
 spec:
   replicas: 1
-  # One process owns the subscription grant; never overlap on an upgrade.
+  # One API/worker owns the RWO model cache; never overlap on an upgrade.
   strategy:
     type: Recreate
   selector:
@@ -53,11 +53,16 @@ spec:
             - name: HINDSIGHT_API_WORKER_MAX_SLOTS
               value: "2"
             - name: HINDSIGHT_API_LLM_PROVIDER
-              value: openai-codex
+              value: openai
             - name: HINDSIGHT_API_LLM_MODEL
-              value: gpt-5.6-luna
-            - name: HINDSIGHT_API_LLM_CODEX_HOME
-              value: /home/hindsight/.codex
+              value: amazon/ergo-1.0-ultrafast
+            - name: HINDSIGHT_API_LLM_BASE_URL
+              value: https://apis.opengateway.ai/v1
+            - name: HINDSIGHT_API_LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hindsight-llm-credentials
+                  key: HINDSIGHT_API_LLM_API_KEY
             - name: HINDSIGHT_API_LLM_MAX_CONCURRENT
               value: "2"
             - name: HINDSIGHT_API_EMBEDDINGS_PROVIDER
@@ -109,15 +114,10 @@ spec:
           volumeMounts:
             - name: model-cache
               mountPath: /home/hindsight/.cache
-            - name: codex-auth
-              mountPath: /home/hindsight/.codex
       volumes:
         - name: model-cache
           persistentVolumeClaim:
             claimName: hindsight-model-cache
-        - name: codex-auth
-          persistentVolumeClaim:
-            claimName: hindsight-codex-auth
 ---
 apiVersion: v1
 kind: Service

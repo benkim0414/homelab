@@ -31,19 +31,21 @@ fresh retain acceptance were not exercised. See the
 | Namespace / ArgoCD Application | `hindsight`, manual sync |
 | Hindsight | Deployed chart/API/UI `1.2.1`, API/UI pinned to verified indexes |
 | API | One replica, `Recreate`, one internal worker, stable ID `hindsight-api` |
-| Model | `openai-codex`, explicitly `gpt-5.6-luna`, no paid API fallback |
+| Model | `openai` through OpenGateway Chat Completions, `amazon/ergo-1.0-ultrafast`, no fallback |
 | Embeddings / reranking | Local BGE small / MiniLM, 5 GiB Longhorn cache |
 | PostgreSQL | pgvector 0.8.1 / PostgreSQL 17 Bookworm, pinned multiarch digest |
 | Database | `hindsight-postgres-data`, 20 GiB Longhorn |
-| Subscription credentials | `hindsight-codex-auth`, 1 GiB Longhorn |
+| LLM credentials | `hindsight-llm-credentials` SealedSecret |
+| Legacy subscription credentials | `hindsight-codex-auth`, 1 GiB Longhorn, retained but not mounted |
 | API | `https://hindsight-api.<tailnet>.ts.net`, REST and MCP |
 | Administration UI | `https://hindsight.<tailnet>.ts.net` |
 | Backups | NAS `/k3s-storage/hindsight/backups/scheduled`, 14 successful dumps |
 
 The chart's API Deployment cannot configure a rollout strategy. `api.yaml`
 therefore supplies the API and Service while the official chart supplies the UI.
-The API uses `Recreate` to avoid overlapping credential owners and RWO mounts.
-Single replicas mean upgrades and node failures can temporarily interrupt access.
+The API uses `Recreate` to avoid overlapping API/worker ownership and RWO
+model-cache mounts. Single replicas mean upgrades and node failures can
+temporarily interrupt access.
 
 The existing Longhorn class supplies two storage replicas. Database/auth PVCs have
 ArgoCD `Prune=false,Delete=false` annotations, but their underlying class has reclaim
@@ -52,7 +54,7 @@ policy **Delete**: direct PVC or namespace deletion can still destroy data. NAS
 
 ## Credentials and trust
 
-Create these three Secrets via the [Sealed Secrets workflow](../docs/operations/sealed-secrets.md).
+Create these four Secrets via the [Sealed Secrets workflow](../docs/operations/sealed-secrets.md).
 Only the encrypted manifests belong in `sealed-secret.yaml`, which the Application
 already includes. Do not sync until these prerequisites are supplied.
 
@@ -60,6 +62,7 @@ already includes. Do not sync until these prerequisites are supplied.
 | --- | --- | --- |
 | `hindsight-db-credentials` | `POSTGRES_PASSWORD` | Fresh random hexadecimal database password, safe in a connection URL |
 | `hindsight-api-credentials` | `HINDSIGHT_API_TENANT_API_KEY` | Fresh random API bearer token |
+| `hindsight-llm-credentials` | `HINDSIGHT_API_LLM_API_KEY` | OpenGateway API key for `amazon/ergo-1.0-ultrafast` |
 | `hindsight-ui-credentials` | `HINDSIGHT_CP_DATAPLANE_API_KEY` | Same API token, used server-side by the UI |
 
 The API's tenant extension authenticates both REST and MCP. Do not enable
@@ -72,17 +75,27 @@ The UI proxies administrative requests using its server-side API credential.
 access is limited to trusted users before exposing it. There is no public ingress,
 Funnel, LAN LoadBalancer, or direct database exposure in these manifests.
 
-The OAuth grant is separate from these static Secrets. It must remain writable
-because Hindsight refreshes and atomically replaces tokens. Never seal and remount
-a stale OAuth snapshot on every restart. Never share a grant with interactive Codex.
-Database backups do not back up this grant; recover it by a fresh login. Treat any
-volume backups containing it as credentials, and do not revive old rotating tokens.
+The LLM API key is separate from the tenant API credential. It supplies the
+server-wide default LLM configuration for every bank. Rotate it with
+`hindsight/seal-llm-secret.sh`; the script prompts without echoing and replaces
+only the encrypted `hindsight-llm-credentials` document.
+
+The legacy `hindsight-codex-auth` PVC remains for rollback to `openai-codex`.
+The API no longer mounts it. Do not delete the PVC or its backups as part of this
+provider change. The excluded `bootstrap-login-pod.yaml` is only for that legacy
+recovery. Never share the old grant with interactive Codex. Database backups do
+not back up the legacy grant; recover it by a fresh login, and do not revive old
+rotating tokens.
 
 ## First rollout
 
 These steps require the repository's operation-specific approvals; their presence
 is not authorization. Prepare changes on a feature branch, render/review them, and
 publish to `main` only through the separately approved Git workflow.
+
+> The initial rollout used `openai-codex`. Steps 4–7 and the OAuth checks below
+> are retained as the legacy rollback procedure. For the current OpenGateway
+> provider, create the four static Secrets and skip the Codex login.
 
 1. Verify capacity, Longhorn health, AppProject permissions, and availability of
    the three pinned images for both ARM64 and AMD64. Check that the two chosen
@@ -121,12 +134,13 @@ publish to `main` only through the separately approved Git workflow.
    Normal ArgoCD sync runs the PostSync `hindsight-initialize-reserve` hook,
    which creates missing `reserve-bank` and `homelab-protocols` banks without changing existing ones.
 8. Verify the acceptance checks below. Model-name recognition and HTTP health do
-   not establish subscription entitlement: retain and reflect must actually work.
+   not establish OpenGateway authentication or model access: retain and reflect
+   must actually work.
 
 Network use during rollout includes image registries, Hugging Face model downloads,
-OpenAI login/inference/refresh, the NAS, and Tailscale endpoints. Obtain the required
-network approval before performing those operations. There is no fallback to a
-billable API provider when subscription limits or authentication fail.
+OpenGateway inference, the NAS, and Tailscale endpoints. Obtain the required
+network approval before performing those operations. There is no fallback to
+another LLM provider when OpenGateway limits or authentication fail.
 
 ## Agent connections
 
@@ -188,12 +202,12 @@ wiring; this deployment does not install them or enable automatic ingestion.
   on subsequent syncs, and fails rather than overwriting it on authentication errors.
 - Use a separate validation bank: retain a unique harmless fact, wait for extraction,
   recall it from a second client, and reflect over it. Confirm database persistence
-  after an API restart and writable OAuth refresh persistence. Do not add synthetic
+  after an API restart and successful OpenGateway authentication. Do not add synthetic
   test memories to the personal bank.
 - Run a manual backup Job, verify its archive, and restore it into a separate test
   database to check the validation fact and bank configuration. Cleanup requires
   explicit approval; never restore over the live database for this test.
-- Inspect operation failures, subscription quota/authentication errors, pod restarts,
+- Inspect operation failures, LLM quota/authentication errors, pod restarts,
   API `/metrics`, and backup Job failures. Existing Alloy collects pod logs.
 
 The backup runs at 02:30 Australia/Melbourne, before the NAS's 03:45 snapshot. It
@@ -204,9 +218,10 @@ do not guarantee a job finished and do not survive loss of the NAS pool.
 For recovery, stop clients/API, restore into a fresh PostgreSQL 17/pgvector database
 with `pg_restore --exit-on-error --no-owner --no-acl`, verify it, then switch over
 through reviewed Git configuration. Obtain explicit approval before replacing any
-existing database. Restore static credentials through Sealed Secrets; repeat the
-dedicated login if OAuth credentials are unavailable or invalid. Do not downgrade
-Hindsight against a migrated schema without a compatible database restore.
+existing database. Restore static credentials through Sealed Secrets. Repeat the
+dedicated Codex login only if you roll back to `openai-codex` and its OAuth
+credentials are unavailable or invalid. Do not downgrade Hindsight against a
+migrated schema without a compatible database restore.
 
 ## Personal memory across AI agents
 
