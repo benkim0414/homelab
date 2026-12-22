@@ -10,7 +10,7 @@ key_name="HINDSIGHT_API_LLM_API_KEY"
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${repo_root}/hindsight/sealed-secret.yaml"
 
-for command_name in kubectl kubeseal python3; do
+for command_name in kubectl kubeseal python3 grep; do
     if ! command -v "$command_name" >/dev/null 2>&1; then
         printf 'Required command not found: %s\n' "$command_name" >&2
         exit 1
@@ -26,6 +26,14 @@ read -rsp "OpenGateway API key: " api_key
 printf '\n'
 if [[ -z "$api_key" ]]; then
     printf 'No API key entered.\n' >&2
+    exit 1
+fi
+if [[ "$api_key" =~ [[:space:]] ]]; then
+    printf 'API key contains whitespace. Paste the raw key only.\n' >&2
+    exit 1
+fi
+if printf '%s' "$api_key" | LC_ALL=C grep -q '[^ -~]'; then
+    printf 'API key contains control or non-ASCII characters. Paste the raw key only.\n' >&2
     exit 1
 fi
 
