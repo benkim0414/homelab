@@ -2,11 +2,12 @@
 
 Status: review-only draft. Not deployable. No publication, credential creation,
 cluster changes, specialist activation or Git publication is authorized here.
-Baseline: pgvector 0.8.7 image update `2910f81ccb712c595d0d74936c595633c3b8afc3`
-(PR #143), re-reviewed from merged PR 123
-`c2dbb6eed77fe85d414597880161a05283957fb1`. The only active-manifest delta is
-the PostgreSQL and backup-runner image/digest; proposal scope and exclusions are
-unchanged.
+Baseline: OpenGateway provider update `6a424ad40c7bda0636f2ee03a7a01c8ecd3f85fc`,
+re-reviewed from pgvector 0.8.7 image update `2910f81ccb712c595d0d74936c595633c3b8afc3`
+(PR #143) and merged PR 123 `c2dbb6eed77fe85d414597880161a05283957fb1`.
+The active-manifest delta is the `openai`-compatible OpenGateway provider/model,
+the `hindsight-llm-credentials` reference, removal of the Codex auth mount, and
+the legacy PVC comment. Proposal scope and exclusions are unchanged.
 
 The proposal lives outside the Hindsight Application's explicit file selection.
 `deployment-patch.json.template` is a strategic-merge PATCH, not a full manifest and not
@@ -31,12 +32,13 @@ Target only Deployment `hindsight/hindsight-api`, container `api`:
 
 Preserve replica count 1, `Recreate`, one API process, internal worker identity
 `hindsight-api`, two worker slots, current Service/Ingress/ports, probes, limits,
-security context, PVC identities and manual ArgoCD sync. Preserve existing
-`openai-codex` / `gpt-5.6-luna`, local BGE embeddings and local MiniLM reranking.
+security context, PVC identities and manual ArgoCD sync. Preserve the existing
+OpenGateway `openai`-compatible provider and `amazon/ergo-1.0-ultrafast`, local
+BGE embeddings and local MiniLM reranking.
 Do not copy the no-LLM/ONNX/RRF fixture overrides into production.
 
 Do not change the PostgreSQL image or PVC, chart pin 1.2.1, UI, existing clients,
-legacy aliases/banks, API/UI Secrets, subscription grant, backup policy or
+legacy aliases/banks, API/UI Secrets, legacy Codex grant/PVC, backup policy or
 initializer. Chart API/worker/PostgreSQL components stay disabled. No pruning,
 force/replace, automatic sync, new service, proxy or shared session store.
 
@@ -81,7 +83,7 @@ destination approval. This setup proposal authorizes no memory payload.
    approval for an explicit placement restriction. Do not silently add one.
 2. Credentials: separately approve fresh-key creation/sealing and injection.
    Validate names/key presence through metadata, not secret values. Preserve
-   the existing legacy API/UI token references and OAuth volume ownership.
+   the existing legacy API/UI token references and retained Codex PVC.
 3. Legacy metadata: read-only preflight must confirm live desired-state drift,
    legacy schema/routing, workload/PVC identities and the existing initializer's
    banks. Repository history is not verified live health. Stop on discrepancies.
@@ -89,29 +91,31 @@ destination approval. This setup proposal authorizes no memory payload.
    covering all schemas, roles/ownership prerequisites and the current migration
    version. Schedule a final write-excluded backup for the maintenance window.
    The existing full-database dump has no schema filter, but excludes cluster
-   roles, Secrets, the subscription grant and model cache. Archive listing alone
+   roles, Secrets, the legacy Codex grant and model cache. Archive listing alone
    is not restore proof. Its template runs retention, including when manually
    triggered. Review possible archive deletion before authorizing that action.
-   Do not restore over production or copy/revive the rotating subscription grant.
+   Do not restore over production or copy/revive the legacy rotating Codex grant.
 5. Native startup: review exact new-schema and global-function migration effects.
-   Preserve one process/credential owner and worker discovery of legacy plus both
-   specialist schemas. Do not start a parallel canary against the auth PVC.
+   Preserve one API/worker owner and worker discovery of legacy plus both
+   specialist schemas. Do not start a parallel canary against the RWO
+   model-cache PVC.
    Bind migration-source and UID 1000 writable-path checks to the exact candidate
    image. Preserve the current runtime layout. Do not add filesystem restrictions
    without proving compatibility. Account for the server's five-second graceful
    shutdown within the existing 60-second pod termination grace.
 6. Provider compatibility: the accepted test used `none` LLM, ONNX and RRF.
-   Production uses the existing subscription model, local sentence-transformer
-   embeddings and cross-encoder. Normal dependency compatibility is not real
-   provider acceptance. Startup may verify the LLM or resume pending work.
-   New-tenant retain/consolidation and worker identity propagation were not proved
-   by the no-LLM fixture. Verify those preserved-production paths before approving
-   operator writes. Report incompatibility rather than broadening worker authority
-   or disabling existing legacy processing to obtain a pass.
-   Obtain the applicable separate INFERENCE approval and fixed request/response
-   bounds before any new provider test. LOGIN remains separate and only if needed.
-   Do not reauthenticate for review, reuse a spent approval, retry automatically,
-   inspect auth state or add a paid fallback.
+   Production uses OpenGateway `amazon/ergo-1.0-ultrafast`, local
+   sentence-transformer embeddings and cross-encoder. Normal dependency
+   compatibility is not real provider acceptance. Startup may verify the LLM or
+   resume pending work. New-tenant retain/consolidation and worker identity
+   propagation were not proved by the no-LLM fixture. Verify those
+   preserved-production paths before approving operator writes. Report
+   incompatibility rather than broadening worker authority or disabling existing
+   legacy processing to obtain a pass. Obtain the applicable separate INFERENCE
+   approval and fixed request/response bounds before any new provider test. LOGIN
+   remains separate and only if needed. Do not change credentials for review, reuse
+   a spent approval, retry automatically, inspect auth state or add a fallback
+   provider.
 7. Diff and window: review the materialized API diff plus actual encrypted Secret
    addition, complete ArgoCD diff and hook effects against the pre-sync checklist.
    `Recreate` means an API outage. UI-backed operations and existing memory clients
@@ -132,7 +136,7 @@ not certify image availability, Secrets, live state, backup validity or approval
 After all gates and a separate deployment approval, promote only the reviewed
 patch and encrypted Secret addition. Use the existing manual Hindsight workflow
 without pruning or force. Do not sync an unrelated parent diff or other apps.
-Wait for the previous credential owner to stop before the new API starts.
+Wait for the previous API/worker to stop before the new API starts.
 
 Check image identity, entrypoint, single-process ownership, original PVCs,
 readiness and all tenant schema heads. Check that existing normal-key clients
@@ -167,11 +171,11 @@ It is not automatic deletion or a database downgrade.
 2. Revert only the candidate API image, explicit command and added/replaced
    extension/schema/key-reference environment entries to the reviewed baseline
    `hindsight/api.yaml` at the revision above. Preserve the same Deployment,
-   Service, PostgreSQL instance, PVCs, subscription grant and legacy Secret refs.
+   Service, PostgreSQL instance, PVCs, legacy Codex grant and legacy Secret refs.
    Use the exact published rollout revision for a reviewed inverse diff rather
    than blindly resetting unrelated changes or applying an old whole repository.
 3. Review the complete rollback ArgoCD diff and hooks. Use manual no-prune sync
-   with `Recreate`, never force/replace or a second credential owner.
+   with `Recreate`, never force/replace or a second API/worker owner.
 4. Check the previous immutable API image and built-in tenant extension, readiness,
    original legacy schema/banks and existing client routing. Do not infer success
    from health alone or a successful command acknowledgement.
@@ -191,7 +195,7 @@ From this worktree:
 ```sh
 verification/venv/bin/python -B -m unittest discover -s verification/tests -p test_specialist_memory_proposal.py
 verification/venv/bin/python -B hindsight/proposals/specialist-memory/check_proposal.py --check
-verification/venv/bin/python scripts/verify.py --all --base 2910f81ccb712c595d0d74936c595633c3b8afc3
+verification/venv/bin/python scripts/verify.py --all --base 6a424ad40c7bda0636f2ee03a7a01c8ecd3f85fc
 git diff --check
 ```
 
