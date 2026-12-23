@@ -1,0 +1,94 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forgejo-backup
+  namespace: forgejo
+spec:
+  # Before the NAS snapshot at 03:45, so that the snapshot holds this archive.
+  schedule: "15 3 * * *"
+  timeZone: Australia/Melbourne
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # A push during the archive can remove a file that is being read; the retry covers that.
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: forgejo-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          # The data volume is ReadWriteOnce, so the job runs on the node of Forgejo.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: forgejo
+                      app.kubernetes.io/instance: forgejo
+                  topologyKey: kubernetes.io/hostname
+          containers:
+            - name: backup
+              # The full image, not slim: the job checks each repository with git fsck.
+              image: python:3.13@sha256:c755b9da2bbf247d2ee0b9ea65436657f28b6e16fe086a8f5a3db99eea1d46de
+              command: [python3, -B, /scripts/backup.py]
+              env:
+                - name: BACKUP_KEEP
+                  value: "7"
+                - name: FORGEJO_DATABASE
+                  value: forgejo.db
+                - name: FORGEJO_CONFIG
+                  value: gitea/conf/app.ini
+                - name: FORGEJO_REPOSITORIES
+                  value: git/gitea-repositories
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /tmp
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: forgejo-data
+                readOnly: true
+            - name: backups
+              persistentVolumeClaim:
+                claimName: forgejo-backups
+            - name: script
+              configMap:
+                name: forgejo-backup-script
+            - name: work
+              emptyDir:
+                sizeLimit: 12Gi

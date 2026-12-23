@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forgejo-backup-script
+  namespace: forgejo
+data:
+  backup.py: |
+    """Archive the Forgejo data volume while Forgejo runs, and verify the archive."""
+    from contextlib import closing
+    import datetime
+    import hashlib
+    import os
+    from pathlib import Path
+    import sqlite3
+    import subprocess
+    import tarfile
+    import tempfile
+
+    SKIPPED = {'sessions', 'indexers', 'queues', 'repo-archive', 'tmp', 'lost+found'}
+
+    def integrity(path):
+        with closing(sqlite3.connect(path)) as connection:
+            if connection.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                raise RuntimeError(f'SQLite integrity failed: {path.name}')
+            # All repositories, and those that hold commits.
+            return connection.execute('SELECT count(*), count(*) FILTER (WHERE NOT is_empty) '
+                                      'FROM repository').fetchone()
+
+    def repository_order(repository):
+        """Refs before objects: each archived ref then has its objects archived too."""
+        entries = sorted(repository.iterdir())
+        return ([entry for entry in entries if entry.name != 'objects']
+                + [entry for entry in entries if entry.name == 'objects'])
+
+    def archive_data(output, source, database, snapshot, repositories):
+        skipped_files = {database, *(database.with_name(database.name + end)
+                                     for end in ('-wal', '-shm'))}
+
+        def add(path):
+            # git keeps the objects of a push that is still running in tmp_objdir-*.
+            if path in skipped_files or path.name.startswith('tmp_objdir-'):
+                return
+            name = path.relative_to(source).as_posix()
+            if path.is_symlink() or not path.is_dir():
+                output.add(path, arcname=name)
+                return
+            if path.parent == source and path.name in SKIPPED:
+                return
+            output.add(path, arcname=name, recursive=False)
+            bare = path.suffix == '.git' and repositories in path.parents
+            for entry in repository_order(path) if bare else sorted(path.iterdir()):
+                add(entry)
+
+        output.add(snapshot, arcname=database.relative_to(source).as_posix())
+        for entry in sorted(source.iterdir()):
+            add(entry)
+
+    def verify(partial, work, source, database, config, repositories, expected):
+        """Unpack the whole archive, then check the database and every repository."""
+        restored = work / 'restored'
+        with tarfile.open(partial, 'r:gz') as check:
+            check.extractall(restored, filter='data')
+        if not (restored / config.relative_to(source)).is_file():
+            raise RuntimeError('Backup is missing app.ini')
+        if integrity(restored / database.relative_to(source)) != expected:
+            raise RuntimeError('Archived database differs from its snapshot')
+        checked = with_refs = 0
+        for repository in sorted((restored / repositories.relative_to(source)).glob('*/*.git')):
+            subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(repository), 'fsck',
+                            '--connectivity-only', '--no-dangling', '--no-progress'],
+                           check=True, stdout=subprocess.DEVNULL)
+            checked += 1
+            # fsck accepts a repository that lost all its refs.
+            refs = subprocess.run(['git', '-c', 'safe.directory=*', '-C', str(repository),
+                                   'for-each-ref', '--count=1'], check=True, capture_output=True)
+            with_refs += bool(refs.stdout)
+        if checked < expected[0] or with_refs < expected[1]:
+            raise RuntimeError(f'Backup holds {checked} Git repositories, {with_refs} with refs; '
+                               f'the database names {expected[0]}, {expected[1]} with commits')
+        return checked
+
+    def main():
+        os.umask(0o077)
+        source = Path(os.environ.get('BACKUP_SOURCE', '/data'))
+        target = Path(os.environ.get('BACKUP_TARGET', '/backups'))
+        database = source / os.environ['FORGEJO_DATABASE']
+        config = source / os.environ['FORGEJO_CONFIG']
+        repositories = source / os.environ['FORGEJO_REPOSITORIES']
+        keep = int(os.environ['BACKUP_KEEP'])
+        if keep < 1:
+            raise ValueError('BACKUP_KEEP must be positive')
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+        archive = target / f'forgejo-{stamp}.tar.gz'
+        partial = archive.with_suffix(archive.suffix + '.partial')
+        # Only one job runs at a time, so an older partial file is from a killed run.
+        for left in target.glob('forgejo-*.tar.gz.partial'):
+            left.unlink()
+        try:
+            with tempfile.TemporaryDirectory() as folder:
+                work = Path(folder)
+                snapshot = work / 'snapshot.db'
+                # The database comes first, so each repository it names is archived after it.
+                with closing(sqlite3.connect(f'file:{database}?mode=ro', uri=True)) as live:
+                    with closing(sqlite3.connect(snapshot)) as copy:
+                        live.backup(copy)
+                expected = integrity(snapshot)
+                with tarfile.open(partial, 'x:gz') as output:
+                    archive_data(output, source, database, snapshot, repositories)
+                checked = verify(partial, work, source, database, config, repositories, expected)
+            with partial.open('rb') as file:
+                digest = hashlib.file_digest(file, 'sha256').hexdigest()
+            partial.rename(archive)
+            print(f'Backup verified: {archive.name}, {archive.stat().st_size} bytes, '
+                  f'{checked} Git repositories, sha256={digest}', flush=True)
+            for old in sorted(target.glob('forgejo-*.tar.gz'), reverse=True)[keep:]:
+                old.unlink()
+        finally:
+            partial.unlink(missing_ok=True)
+
+    if __name__ == '__main__':
+        main()

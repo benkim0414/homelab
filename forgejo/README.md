@@ -61,11 +61,63 @@ login, Git operations, storage failover, or backup recoverability.
 
 ## Data protection and upgrades
 
-Longhorn replication and `Retain` are not backups. No backup schedule is enabled.
-Before storing valuable repositories, establish an approved backup/restore
-procedure covering the complete `/data` volume, including SQLite and generated
-application secrets, and test a restore to separate storage. Preserve the PVC/PV
-identity during rollback and never delete the claim as routine cleanup.
+Longhorn replication and `Retain` are not backups. Preserve the PVC/PV identity
+during rollback and never delete the claim as routine cleanup.
+
+### NAS backups
+
+`forgejo-backup` runs daily at 03:15 in `Australia/Melbourne`, before the NAS
+snapshot at 03:45, and keeps seven archives. Forgejo keeps running. The job runs
+on Forgejo's node, because the data volume is ReadWriteOnce, and mounts it
+read-only. An archive holds the complete `/data` volume, with three differences:
+
+- The database is a snapshot of SQLite's online backup API, so it includes the
+  write-ahead log.
+- `sessions`, `indexers`, `queues`, `repo-archive` and `tmp` are left out.
+  Forgejo builds them again, but users sign in again and queued background tasks
+  are lost.
+- The objects of a push that is still running are left out.
+
+Before the job publishes an archive, it unpacks it and checks the SQLite
+integrity, `app.ini`, the number of repositories and each repository with
+`git fsck`. A failed check publishes nothing and keeps the older archives. The
+unpacked copy must fit in the job's 12 GiB of temporary space.
+
+Archives live at `/storage/k3s/forgejo/backups` on the NAS, through the NFSv4
+export `/k3s-storage/forgejo/backups`. They are **not encrypted** and hold the
+application secrets and signing keys, so the folder has mode `0700` and each file
+`0600`. The 50 GiB of the PV is a Kubernetes declaration, not an NFS quota. The
+snapshots are on the same NAS, so neither copy survives the loss of its pool.
+
+Before the first sync, create the folder on the NAS. The job runs as user `1000`:
+
+```bash
+sudo install -d -m 0755 /storage/k3s/forgejo
+sudo install -d -o 1000 -g 1000 -m 0700 /storage/k3s/forgejo/backups
+```
+
+Run the job by hand and read its result:
+
+```bash
+kubectl -n forgejo create job --from=cronjob/forgejo-backup forgejo-backup-check-<date>
+kubectl -n forgejo logs -f job/forgejo-backup-check-<date>
+```
+
+### Restore
+
+Test a restore in a separate namespace with its own empty volume and no
+Tailscale ingress, never over the live claim:
+
+1. With no Forgejo running on the new volume, unpack the newest archive into it
+   as user `1000`: `tar -xzf forgejo-<stamp>.tar.gz -C /data`.
+2. Start the image version that wrote the archive.
+3. Sign in, compare the issues and pull requests, clone a repository and run
+   `git fsck` in it.
+
+For a real recovery, first keep the damaged claim, then do the same on a new
+claim. Store valuable repositories only after one such test has passed.
+
+### Upgrades
 
 For upgrades, review the chart's upgrade notes and Forgejo release notes, verify
 the exact chart package and multi-platform image digest, render and inspect the
