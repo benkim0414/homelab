@@ -13,6 +13,7 @@ under `argocd/apps/`.
 | `k3s-03` | `192.168.0.13` | Control plane and etcd | Raspberry Pi 5, 8 GiB RAM, 256 GB NVMe |
 | `k3s-04` | `192.168.0.14` | Worker | Raspberry Pi 5, 8 GiB RAM, 512 GB NVMe |
 | `k3s-05` | `192.168.0.22` | Worker | Mac Pro Proxmox VM, 4 vCPUs, 16 GiB RAM, 128 GiB disk |
+| `k3s-06` | `192.168.0.24` | Worker, CI only | Mac Pro Proxmox VM, 6 vCPUs, 8 GiB RAM, 100 GiB disk |
 
 The Pis run Raspberry Pi OS 64-bit Lite based on Debian 13 Trixie. The replacement
 VM runs Debian 13 Trixie. OS hostnames and K3s node names match. Hardware and

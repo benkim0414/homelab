@@ -10,6 +10,7 @@ k3s_cluster:
       hosts:
         192.168.0.14:    # k3s-04 (agent — no etcd)
         192.168.0.22:    # replacement Mac Pro VM (agent with Longhorn storage)
+        192.168.0.24:    # k3s-06 (Forgejo CI only, tainted, no Longhorn storage)
 
   # Required Vars
   vars:

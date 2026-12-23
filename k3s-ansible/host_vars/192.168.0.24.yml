@@ -1,0 +1,17 @@
+---
+# Per-node overrides for the CI VM (.24)
+#
+# Proxmox VM 212 on pve-macpro. K3s worker reserved for Forgejo CI jobs: the taint
+# applies from the first registration, and Longhorn keeps no replicas here.
+ansible_user: benkim0414
+install_qemu_guest_agent: true
+host_dns_server: 1.1.1.1
+ansible_ssh_private_key_file: ~/.ssh/pi_ed25519
+ansible_ssh_common_args: "-F {{ lookup('env', 'HOME') }}/.ssh/homelab_config -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UpdateHostKeys=no"
+extra_agent_args: >-
+  --node-name k3s-06
+  --node-ip 192.168.0.24
+  --node-taint homelab/ci=true:NoSchedule
+  --node-label homelab/host=macpro
+  --node-label homelab/node-class=vm
+  --node-label homelab/workload-tier=ci
