@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: forgejo
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    # Forgejo Helm chart from the project's OCI registry
+    - repoURL: code.forgejo.org/forgejo-helm
+      chart: forgejo
+      targetRevision: '17.3.5'
+      helm:
+        releaseName: forgejo
+        valueFiles:
+          - $repo/forgejo/values.yaml
+    # Git repository for the values file reference
+    - repoURL: https://github.com/benkim0414/homelab.git
+      targetRevision: main
+      ref: repo
+    # Retained storage and private Tailscale ingress
+    - repoURL: https://github.com/benkim0414/homelab.git
+      targetRevision: main
+      path: forgejo
+      directory:
+        include: '{storage.yaml,tailscale-ingress.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: forgejo
+  # The chart generates the initial admin password once. Keep ArgoCD from
+  # replacing it on every render; initialOnlyRequireReset protects later changes.
+  ignoreDifferences:
+    - group: ''
+      kind: Secret
+      name: forgejo-admin
+      namespace: forgejo
+      jsonPointers:
+        - /data/password
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true

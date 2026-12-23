@@ -39,6 +39,14 @@
       "paths": [
         "/spec/template/metadata/annotations/checksum~1secret"
       ]
+    },
+    {
+      "kind": "Secret",
+      "namespace": "forgejo",
+      "name": "forgejo-admin",
+      "paths": [
+        "/data/password"
+      ]
     }
   ]
 }

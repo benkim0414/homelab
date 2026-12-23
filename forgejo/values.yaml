@@ -1,0 +1,99 @@
+image:
+  registry: code.forgejo.org
+  repository: forgejo/forgejo
+  tag: '15.0.14'
+  digest: 'sha256:76676e68161612c8e55fea0e85a6e7977ffd8896b997702e48b523f7a0eb4c51'
+  pullPolicy: IfNotPresent
+  rootless: true
+
+replicaCount: 1
+
+strategy:
+  type: Recreate
+
+serviceAccount:
+  create: true
+  automountServiceAccountToken: false
+
+podSecurityContext:
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+service:
+  http:
+    type: ClusterIP
+    port: 3000
+  ssh:
+    type: ClusterIP
+    port: 22
+
+persistence:
+  enabled: true
+  create: false
+  mount: true
+  claimName: forgejo-data
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+initContainers:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+gitea:
+  admin:
+    username: forgejo-admin
+    email: admin@forgejo.tailbd291c.ts.net
+    passwordMode: initialOnlyRequireReset
+  config:
+    APP_NAME: 'Forgejo'
+    RUN_MODE: prod
+    server:
+      PROTOCOL: http
+      DOMAIN: forgejo.tailbd291c.ts.net
+      ROOT_URL: https://forgejo.tailbd291c.ts.net
+      HTTP_PORT: 3000
+      SSH_DOMAIN: forgejo.tailbd291c.ts.net
+      SSH_PORT: 22
+      SSH_LISTEN_PORT: 2222
+      START_SSH_SERVER: false
+      DISABLE_SSH: true
+    database:
+      DB_TYPE: sqlite3
+      SQLITE_JOURNAL_MODE: WAL
+    service:
+      DISABLE_REGISTRATION: true
+      REQUIRE_SIGNIN_VIEW: true
+    repository:
+      DEFAULT_PRIVATE: private
+    indexer:
+      REPO_INDEXER_ENABLED: true
+    mailer:
+      ENABLED: false
+
+test:
+  enabled: false
+
+checkDeprecation: true

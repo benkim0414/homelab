@@ -34,6 +34,7 @@ function find(file, name, digest = true) {
   return matches;
 }
 find('gerrit/statefulset.yaml', 'docker.io/gerritcodereview/gerrit');
+find('forgejo/values.yaml', 'code.forgejo.org/forgejo/forgejo');
 find('gerrit/statefulset.yaml', 'docker.io/nginxinc/nginx-unprivileged');
 find('herdr/deployment.yaml', 'ghcr.io/benkim0414/hermes-herdr');
 find('hindsight/values.yaml', 'ghcr.io/vectorize-io/hindsight-control-plane');
@@ -78,6 +79,12 @@ for (const row of effective) {
 }
 assert.equal(policy('argocd/apps/monitoring.yaml', 'loki').enabled, false);
 assert.equal(policy('immich/postgresql.yaml', 'ghcr.io/immich-app/postgres').enabled, false);
+const forgejoImage = effective.filter(r => r.packageFile === 'forgejo/values.yaml'
+  && r.depName === 'code.forgejo.org/forgejo/forgejo');
+assert(forgejoImage.some(r => r.manager === 'custom.regex' && r.currentDigest
+  && r.enabled !== false), 'Forgejo digest-aware manager must stay enabled');
+assert(forgejoImage.filter(r => r.manager === 'helm-values').every(r => r.enabled === false),
+  'Tag-only Helm values extraction must not update Forgejo');
 for (const [file, name, allowed, denied] of [
   ['gerrit/statefulset.yaml', 'docker.io/gerritcodereview/gerrit', '3.14.7', '3.15.0'],
   ['gerrit/statefulset.yaml', 'docker.io/nginxinc/nginx-unprivileged', '1.28.3-alpine', '1.28.3-bookworm'],

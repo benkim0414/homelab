@@ -58,6 +58,16 @@
       "autoReplaceStringTemplate": "  image:\n    registry: docker.io\n    repository: grafana/loki\n    tag: {{newValue}}\n    digest: {{newDigest}}"
     },
     {
+      // The Forgejo chart also keeps tag and digest as separate fields.
+      "customType": "regex",
+      "managerFilePatterns": ["/^forgejo/values\\.yaml$/"],
+      "matchStrings": ["image:\\s*\\n  registry: code\\.forgejo\\.org\\s*\\n  repository: forgejo/forgejo\\s*\\n  tag: '(?<currentValue>[^']+)'\\s*\\n  digest: '(?<currentDigest>sha256:[a-f0-9]{64})'"],
+      "depNameTemplate": "code.forgejo.org/forgejo/forgejo",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "autoReplaceStringTemplate": "image:\n  registry: code.forgejo.org\n  repository: forgejo/forgejo\n  tag: '{{newValue}}'\n  digest: '{{newDigest}}'"
+    },
+    {
       "customType": "regex",
       "managerFilePatterns": ["/^hindsight/values\\.yaml$/"],
       "matchStrings": ["controlPlane:\\s*\\n  enabled: true\\s*\\n  image:\\s*\\n    tag: (?<currentValue>[\\d.]+)@(?<currentDigest>sha256:[a-f0-9]{64})"],
@@ -107,6 +117,12 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Use the digest-aware Forgejo regex manager instead of tag-only Helm values extraction",
+      "matchManagers": ["helm-values"],
+      "matchFileNames": ["forgejo/values.yaml"],
+      "enabled": false
+    },
     {
       "description": "Operator-approved automatic Herdr TUI/Core releases; other apps stay manual",
       "matchManagers": ["custom.regex"],
