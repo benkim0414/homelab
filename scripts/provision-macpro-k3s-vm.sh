@@ -117,7 +117,12 @@ if [[ ! -s "$IMAGE_PATH" ]]; then
     mv "${IMAGE_PATH}.partial" "$IMAGE_PATH"
 else
     echo "Verifying existing Debian image..."
-    printf '%s  %s\n' "$image_sha512" "$IMAGE_PATH" | sha512sum --check --status
+    if ! printf '%s  %s\n' "$image_sha512" "$IMAGE_PATH" | sha512sum --check --status; then
+        echo "$IMAGE_PATH does not match the current Debian checksum." >&2
+        echo "It is probably an older release. Set IMAGE_PATH to a new file name" >&2
+        echo "to download the current image. No VM was changed." >&2
+        exit 1
+    fi
 fi
 echo "Debian image SHA512 verified."
 rm -f "$checksums"
