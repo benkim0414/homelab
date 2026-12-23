@@ -15,6 +15,7 @@ fresh inspection. Operational changes require separate authorization.
 | Immich media | `/storage/k3s/immich/library` |
 | Immich scheduled dumps | `/storage/k3s/immich/backups/scheduled`, 03:00 Melbourne, retain 7 |
 | Vaultwarden archives | `/storage/k3s/vaultwarden/backups`, 03:30 Melbourne, retain 7 |
+| Forgejo archives | `/storage/k3s/forgejo/backups`, 03:15 Melbourne, retain 7 |
 | Longhorn backup target | `nfs://192.168.0.40:/longhorn-backups` |
 | Independent rebuild recovery set | `/storage/rebuild-backups/2026-10-14`, excluded from retention |
 
@@ -108,12 +109,12 @@ and configuration changes require an operation-specific recovery plan.
 ## Daily snapshots
 
 `homelab-k3s-snapshots.timer` snapshots `storage/k3s` daily at 03:45
-Australia/Melbourne, after the scheduled 03:00 Immich database and 03:30
-Vaultwarden backups. These schedules do not guarantee the backup jobs completed;
+Australia/Melbourne, after the scheduled 03:00 Immich database, 03:15 Forgejo
+and 03:30 Vaultwarden backups. These schedules do not guarantee the backup jobs completed;
 check their Kubernetes Job status separately.
 
-The dataset contains live Immich media, Immich database dumps and Vaultwarden
-backup archives. Database volumes remain on Longhorn: a ZFS snapshot cannot
+The dataset contains live Immich media, Immich database dumps, and Forgejo and
+Vaultwarden backup archives. Database volumes remain on Longhorn: a ZFS snapshot cannot
 replace the application backup jobs. Snapshots are filesystem-consistent, and
 their recovery point depends on the latest successful application backup.
 

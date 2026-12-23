@@ -18,12 +18,12 @@ spec:
     - repoURL: https://github.com/benkim0414/homelab.git
       targetRevision: main
       ref: repo
-    # Retained storage and private Tailscale ingress
+    # Retained storage, private Tailscale ingress and nightly backup
     - repoURL: https://github.com/benkim0414/homelab.git
       targetRevision: main
       path: forgejo
       directory:
-        include: '{storage.yaml,tailscale-ingress.yaml}'
+        include: '{storage.yaml,tailscale-ingress.yaml,backup-pv-pvc.yaml,backup-configmap.yaml,backup-cronjob.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: forgejo
