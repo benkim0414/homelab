@@ -88,6 +88,9 @@ gitea:
       REQUIRE_SIGNIN_VIEW: true
     repository:
       DEFAULT_PRIVATE: private
+    actions:
+      # Workflows name actions as on GitHub, such as actions/checkout@<commit>.
+      DEFAULT_ACTIONS_URL: https://github.com
     indexer:
       REPO_INDEXER_ENABLED: true
     mailer:
