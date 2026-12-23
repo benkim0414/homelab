@@ -9,6 +9,8 @@ the application.
 - Two pods, `forgejo-runner-0` and `forgejo-runner-1`, only on the CI node
   `k3s-06`. They tolerate its taint `homelab/ci=true:NoSchedule`.
 - Runner `13.3.0`, copied as a static binary into the pod by an init container.
+- `jq` `1.7.1`, downloaded from its GitHub release at pod start and checked
+  against a pinned SHA-256. For another version, change the URL and the checksum.
 - Jobs run directly in the pod (`ubuntu-24.04:host`), in the official
   `node:26.12.0-trixie` image, so a workflow with `runs-on: ubuntu-24.04` needs no
   change. The pods have no Docker, no root, no privileges and no Kubernetes
@@ -16,6 +18,9 @@ the application.
 - Each pod runs one job at a time. Jobs of one pod share the home folder, and
   two copies of `pnpm/action-setup` that ran at once deleted each other's files.
   For more parallel jobs, add a pod and a registration, not `runner.capacity`.
+- The processor of `k3s-06` (Xeon E5-1650 v2) has no AVX2 and no BMI2. A tool built
+  for newer processors stops with `Illegal instruction` (exit 132), such as oxlint
+  1.95 to 1.98 and oxfmt 0.80 to 0.83.
 - All storage is temporary. A new pod starts with an empty cache.
 
 ## Limits of the isolation
