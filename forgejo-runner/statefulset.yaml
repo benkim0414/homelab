@@ -57,6 +57,35 @@ spec:
           volumeMounts:
             - name: runner
               mountPath: /runner
+        # Tests of local-projects need jq, and the Node image has none. The
+        # official jq image holds nothing that could copy the file.
+        - name: fetch-jq
+          image: docker.io/library/node:26.12.0-trixie@sha256:45a2bf9d9300e9cf47ecb375e38447c140c45ef5fbae869c430475b05b98d86e
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              curl --proto '=https' --tlsv1.2 -fsSL --retry 5 --retry-all-errors \
+                -o /runner/jq.partial \
+                https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64
+              echo '5942c9b0934e510ee61eb3e30273f1b3fe2590df93933a93d7c58b81d19c8ff5  /runner/jq.partial' |
+                sha256sum --check --strict
+              chmod 0755 /runner/jq.partial
+              mv /runner/jq.partial /runner/jq
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: runner
+              mountPath: /runner
       containers:
         - name: runner
           image: docker.io/library/node:26.12.0-trixie@sha256:45a2bf9d9300e9cf47ecb375e38447c140c45ef5fbae869c430475b05b98d86e
@@ -97,6 +126,11 @@ spec:
           volumeMounts:
             - name: runner
               mountPath: /runner
+              readOnly: true
+            # Some tests run with only /usr/bin and /bin on PATH.
+            - name: runner
+              mountPath: /usr/bin/jq
+              subPath: jq
               readOnly: true
             - name: config
               mountPath: /config
