@@ -11,6 +11,7 @@ API VIP 192.168.0.10 (kube-vip)
   k3s-03 (.13) -- control plane / etcd
   k3s-04 (.14) -- Raspberry Pi worker
   k3s-05 (.22) -- Mac Pro VM worker, Longhorn storage
+  k3s-06 (.24) -- Mac Pro VM worker, Forgejo CI only
 
 MetalLB: 192.168.0.200 - 192.168.0.250
 ```
@@ -24,6 +25,7 @@ MetalLB: 192.168.0.200 - 192.168.0.250
 | k3s-03             | 192.168.0.13 | Control plane / etcd | 256 GB NVMe   |
 | k3s-04             | 192.168.0.14 | Worker / agent       | 512 GB NVMe |
 | k3s-05 | 192.168.0.22 | Worker / agent       | Proxmox VM, Longhorn storage |
+| k3s-06 | 192.168.0.24 | Worker / agent       | Proxmox VM, CI only, no Longhorn storage |
 
 ### Networking
 
@@ -118,6 +120,28 @@ Proxmox sudo currently requires the user's password in their own terminal.
 The default guest login key is `~/.ssh/pi_ed25519.pub`. Verify the new guest's
 ED25519 host fingerprint through the Proxmox console and add it to local known
 hosts before SSH verification; the script deliberately requires a trusted key.
+
+### CI worker VM
+
+`k3s-06` is VM 212, a second VM on the same host. It runs only Forgejo CI jobs:
+
+- It registers with the taint `homelab/ci=true:NoSchedule`, so only a pod that
+  tolerates the taint runs there. DaemonSets without that toleration, such as the
+  log collector and the MetalLB speaker, skip the node too.
+- It has no `node.longhorn.io/create-default-disk` label, so Longhorn keeps no
+  replicas there.
+- It has 8 GiB of RAM. The host has 31 GiB, and its VMs then hold 26 GiB.
+
+Create it with the same script, and reserve `192.168.0.24` in the router first:
+
+```bash
+VMID=212 VM_NAME=k3s-06 VM_IP=192.168.0.24 VM_CORES=6 VM_MEMORY_MB=8192 \
+  VM_DISK=100G ./scripts/provision-macpro-k3s-vm.sh
+```
+
+Verify its host key as above. Then run `prepare-nodes.yml` and `join-workers.yml`,
+each with `--limit 192.168.0.24`. Before the join, check that every control-plane
+node is Ready.
 
 ## Inventory Configuration
 
@@ -286,7 +310,7 @@ homelab/workload-tier=heavy
 ```
 
 The VM host variables enable `node.longhorn.io/create-default-disk=true`.
-Set each OS hostname to its `k3s-01` through `k3s-05` name before provisioning;
+Set each OS hostname to its `k3s-01` through `k3s-06` name before provisioning;
 host variables also explicitly set the matching K3s node name.
 
 The kubelet eviction thresholds in `inventory.yml` (`eviction-hard`, `eviction-soft`,
