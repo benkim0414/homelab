@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forgejo-runner-config
+  namespace: forgejo-runner
+data:
+  config.yaml: |
+    log:
+      level: info
+      job_level: info
+    runner:
+      # One job per pod: jobs share the home folder, and setup actions that run
+      # at the same time break each other there. Add pods for more jobs.
+      capacity: 1
+      timeout: 1h
+      # Less than the pod's terminationGracePeriodSeconds.
+      shutdown_timeout: 14m
+    cache:
+      enabled: true
+      dir: /home/runner/cache
+    host:
+      workdir_parent: /home/runner/work

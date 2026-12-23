@@ -1,0 +1,72 @@
+# Forgejo runner
+
+Runs the Forgejo Actions jobs of [Forgejo](../forgejo/README.md) in the cluster.
+ArgoCD remains on manual sync; publishing this directory does not itself deploy
+the application.
+
+## Desired state
+
+- Two pods, `forgejo-runner-0` and `forgejo-runner-1`, only on the CI node
+  `k3s-06`. They tolerate its taint `homelab/ci=true:NoSchedule`.
+- Runner `13.3.0`, copied as a static binary into the pod by an init container.
+- Jobs run directly in the pod (`ubuntu-24.04:host`), in the official
+  `node:26.12.0-trixie` image, so a workflow with `runs-on: ubuntu-24.04` needs no
+  change. The pods have no Docker, no root, no privileges and no Kubernetes
+  API token.
+- Each pod runs one job at a time. Jobs of one pod share the home folder, and
+  two copies of `pnpm/action-setup` that ran at once deleted each other's files.
+  For more parallel jobs, add a pod and a registration, not `runner.capacity`.
+- All storage is temporary. A new pod starts with an empty cache.
+
+## Limits of the isolation
+
+The [network policy](network-policy.yaml) lets the pods reach only Forgejo, the
+cluster DNS, and ports 80 and 443 of the public internet. Other workloads, the
+Kubernetes API, the nodes, the NAS, the LAN and the tailnet are blocked.
+
+A job runs as the same user as the runner, so it can read the registration token
+of its pod and what an earlier job left behind. Run only trusted repositories
+here, and accept no pull requests from people outside.
+
+## Register the runners
+
+Each pod reads its own registration from the Secret `forgejo-runner-registration`,
+under the keys `<pod>.uuid` and `<pod>.token`. The Secret must exist before the
+pods can start.
+
+1. In Forgejo, create two runners named `forgejo-runner-0` and `forgejo-runner-1`
+   under **Site administration > Actions > Runners**. Forgejo shows each UUID and
+   token once.
+2. On an operator terminal, save the four values to files in a new private
+   folder, then seal them:
+
+   ```bash
+   umask 077
+   dir=$(mktemp -d)
+   for pod in forgejo-runner-0 forgejo-runner-1; do
+     read -rp "$pod uuid: " value && printf %s "$value" > "$dir/$pod.uuid"
+     read -rsp "$pod token: " value && printf %s "$value" > "$dir/$pod.token"; echo
+   done
+   kubectl -n forgejo-runner create secret generic forgejo-runner-registration \
+     --from-file="$dir" --dry-run=client -o yaml |
+     kubeseal --controller-name sealed-secrets-controller \
+       --controller-namespace kube-system --format yaml \
+       > forgejo-runner/registration-sealed-secret.yaml
+   rm -r "$dir"
+   ```
+
+3. Commit only `registration-sealed-secret.yaml`. The Application already
+   includes that file name.
+
+## Verification
+
+After a sync without prune, force or replace:
+
+1. Both pods are Ready on `k3s-06`, and Forgejo shows both runners as idle.
+2. A test workflow passes.
+3. From a runner pod, a request to another workload fails, for example:
+
+   ```bash
+   kubectl -n forgejo-runner exec forgejo-runner-0 -c runner -- \
+     curl -sS --max-time 5 http://vaultwarden.vaultwarden.svc.cluster.local
+   ```

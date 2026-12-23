@@ -13,7 +13,7 @@
     "managerFilePatterns": ["/^argocd/.+\\.ya?ml$/"]
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^(?:argocd|gerrit|herdr|hermes|hindsight|home-assistant|immich|kube-vip|longhorn|metallb|monitoring|openclaw|renovate|tailscale|traefik|vaultwarden)/.+\\.ya?ml$/"]
+    "managerFilePatterns": ["/^(?:argocd|forgejo-runner|gerrit|herdr|hermes|hindsight|home-assistant|immich|kube-vip|longhorn|metallb|monitoring|openclaw|renovate|tailscale|traefik|vaultwarden)/.+\\.ya?ml$/"]
   },
 
   "ignorePaths": ["langfuse/**", "**/examples/**", "**/node_modules/**", "**/.worktrees/**", "**/.renovate-validation/**"],
