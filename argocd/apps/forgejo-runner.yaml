@@ -10,7 +10,6 @@ spec:
     targetRevision: main
     path: forgejo-runner
     directory:
-      # registration-sealed-secret.yaml joins once the runner is registered.
       include: '{namespace.yaml,configmap.yaml,statefulset.yaml,network-policy.yaml,registration-sealed-secret.yaml}'
   destination:
     server: https://kubernetes.default.svc
