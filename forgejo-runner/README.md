@@ -63,6 +63,52 @@ pods can start.
 3. Commit only `registration-sealed-secret.yaml`. The Application already
    includes that file name.
 
+## Image of the app suites
+
+[`app-image/`](app-image/) is the image for the contract, e2e and recovery
+suites of local-projects. It holds what they need from the system: Weston
+15.0.1, a software Vulkan driver, git, ssh, jq and Node. The jobs download the
+other tools themselves.
+
+- The [workflow](../.github/workflows/app-suites-image.yml) builds and tests the
+  image on a pull request. On `main` it also publishes it to
+  `ghcr.io/benkim0414/app-suites` and prints the digest in its summary.
+- The packages come from one pinned day of the Arch archive, because newer days
+  have another Weston. Change the day in `setup.sh` only together with the
+  Weston version that local-projects tests against.
+- The package must be public, since the pods have no pull secret. GitHub offers
+  this under **Package settings > Change visibility**.
+
+## Register the app runners
+
+The runners for the app suites, `forgejo-runner-app-0` and
+`forgejo-runner-app-1`, have their own Secret `forgejo-runner-app-registration`.
+Do not use the commands above for them: those overwrite the registrations of the
+two other runners.
+
+1. In Forgejo, open the repository that the runners serve, and create the two
+   runners under **Settings > Actions > Runners** of that repository, not under
+   Site administration. Forgejo shows each UUID and token once.
+2. On an operator terminal, in the root of this repository:
+
+   ```bash
+   umask 077
+   dir=$(mktemp -d)
+   for pod in forgejo-runner-app-0 forgejo-runner-app-1; do
+     read -rp "$pod uuid: " value && printf %s "$value" > "$dir/$pod.uuid"
+     read -rsp "$pod token: " value && printf %s "$value" > "$dir/$pod.token"; echo
+   done
+   kubectl -n forgejo-runner create secret generic forgejo-runner-app-registration \
+     --from-file="$dir" --dry-run=client -o yaml |
+     kubeseal --controller-name sealed-secrets-controller \
+       --controller-namespace kube-system --format yaml \
+       > forgejo-runner/app-registration-sealed-secret.yaml
+   rm -r "$dir"
+   ```
+
+3. Commit only `app-registration-sealed-secret.yaml`, together with the
+   manifests that use it.
+
 ## Verification
 
 After a sync without prune, force or replace:
