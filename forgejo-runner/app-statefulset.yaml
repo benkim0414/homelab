@@ -20,7 +20,7 @@ spec:
         app: forgejo-runner-app
       annotations:
         # Change this with each new registration, so that the pods restart.
-        homelab/registration: runner-check
+        homelab/registration: local-projects
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
