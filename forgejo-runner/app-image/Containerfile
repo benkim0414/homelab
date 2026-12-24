@@ -1,0 +1,6 @@
+# The tools that the app suites of local-projects need from the system. The
+# jobs download hc, herdr-app, Pi, gh, tea and forgejo themselves.
+FROM docker.io/library/archlinux:base-20261213.0.638843@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb618cec6e80eac08c
+COPY setup.sh /setup.sh
+RUN bash /setup.sh && rm /setup.sh
+USER 1000:1000
