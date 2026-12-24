@@ -28,6 +28,22 @@ class ForgejoRunnerTests(unittest.TestCase):
             self.assertEqual(c['securityContext']['capabilities'], {'drop': ['ALL']})
             self.assertIn('memory', c['resources']['limits'])
 
+    def test_app_pods_differ_only_where_they_must(self):
+        app = load('app-statefulset.yaml')['spec']['template']['spec']
+        for key in ('automountServiceAccountToken', 'securityContext', 'nodeSelector', 'tolerations'):
+            self.assertEqual(app[key], self.pod[key], key)
+        self.assertFalse([v for v in app['volumes'] if 'hostPath' in v])
+        for c in app['initContainers'] + app['containers']:
+            self.assertRegex(c['image'], r':[^@]+@sha256:[a-f0-9]{64}$')
+            self.assertEqual(c['securityContext'], self.pod['containers'][0]['securityContext'])
+            self.assertIn('memory', c['resources']['limits'])
+
+    def test_app_loop_is_never_pid_1(self):
+        # Its kill of all processes would spare only itself and PID 1.
+        app = load('app-statefulset.yaml')['spec']['template']['spec']
+        self.assertTrue(app['shareProcessNamespace'])
+        self.assertEqual(app['containers'][0]['command'], ['/bin/bash', '/config/loop.sh'])
+
     def test_pods_match_the_ci_node(self):
         node = yaml.safe_load((ROOT / 'k3s-ansible/host_vars/192.168.0.24.yml').read_text())
         args = node['extra_agent_args']
@@ -37,8 +53,9 @@ class ForgejoRunnerTests(unittest.TestCase):
         self.assertIn(f'--node-label homelab/workload-tier={tier}', args)
 
     def test_one_job_per_pod(self):
-        config = yaml.safe_load(load('configmap.yaml')['data']['config.yaml'])
-        self.assertEqual(config['runner']['capacity'], 1)
+        for name in ('configmap.yaml', 'app-configmap.yaml'):
+            config = yaml.safe_load(load(name)['data']['config.yaml'])
+            self.assertEqual(config['runner']['capacity'], 1, name)
 
     def test_egress_blocks_private_networks(self):
         policy = load('network-policy.yaml')['spec']
@@ -58,6 +75,7 @@ class ForgejoRunnerTests(unittest.TestCase):
         for path in APP.glob('*.yaml'):
             self.assertTrue(any(fnmatch.fnmatch(path.name, n) for n in names), path.name)
         self.assertIn('registration-sealed-secret.yaml', names)
+        self.assertIn('app-registration-sealed-secret.yaml', names)
 
 
 if __name__ == '__main__':

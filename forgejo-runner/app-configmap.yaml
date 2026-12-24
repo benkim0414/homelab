@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: forgejo-runner-app-config
+  namespace: forgejo-runner
+data:
+  config.yaml: |
+    log:
+      level: info
+      job_level: info
+    runner:
+      capacity: 1
+      timeout: 40m
+      # Less than the pod's terminationGracePeriodSeconds.
+      shutdown_timeout: 44m
+    cache:
+      enabled: true
+      dir: /home/runner/cache
+    host:
+      workdir_parent: /home/runner/work
+  loop.sh: |
+    # Runs one job at a time, each after a cleanup of what an earlier job left.
+    # The suites start daemons that can outlive a job, and the volumes outlive a
+    # restart of the container.
+    set -uo pipefail
+    stopping=
+    runner=
+    # A job may finish before the pod stops. An idle runner ends at once.
+    stop() {
+      stopping=1
+      [[ -z "$runner" ]] || kill -TERM "$runner" 2>/dev/null
+    }
+    trap stop TERM INT
+
+    while [[ -z "$stopping" ]]; do
+      # Every process of this user, except this shell. The pause process has
+      # another user. This shell must not be PID 1.
+      kill -KILL -1 2>/dev/null
+      find /tmp "$XDG_RUNTIME_DIR" -mindepth 1 -delete
+      rm -rf "$HOME/.local/state" "$HOME/.bash_profile"
+
+      /runner/forgejo-runner one-job --wait \
+        --config=/config/config.yaml \
+        --url=http://forgejo-http.forgejo.svc.cluster.local:3000/ \
+        --uuid="$(< "/registration/$POD_NAME.uuid")" \
+        --token-url="file:/registration/$POD_NAME.token" \
+        --label=weston-15.0.1:host &
+      runner=$!
+      # A stop that came before the line above did not reach the runner.
+      [[ -z "$stopping" ]] || stop
+      wait "$runner"
+      result=$?
+      # A signal ends wait early, so wait until the runner is gone.
+      while kill -0 "$runner" 2>/dev/null; do wait "$runner"; done
+      runner=
+      if ((result != 0)) && [[ -z "$stopping" ]]; then
+        echo "The runner ended with $result. The next try is in 5 seconds."
+        sleep 5
+      fi
+    done

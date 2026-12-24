@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: forgejo-runner-app
+  namespace: forgejo-runner
+  labels:
+    app: forgejo-runner-app
+spec:
+  # For the contract, e2e and recovery suites of local-projects. Each pod runs
+  # one job at a time and has its own registration, by pod name.
+  replicas: 2
+  podManagementPolicy: Parallel
+  serviceName: forgejo-runner-app
+  selector:
+    matchLabels:
+      app: forgejo-runner-app
+  template:
+    metadata:
+      labels:
+        app: forgejo-runner-app
+      annotations:
+        # Change this with each new registration, so that the pods restart.
+        homelab/registration: runner-check
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # The pause process is PID 1 and reaps the orphans of a job. loop.sh kills
+      # what a job left, so it must never be PID 1 itself.
+      shareProcessNamespace: true
+      # Longer than the longest job.
+      terminationGracePeriodSeconds: 2700
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        homelab/workload-tier: ci
+      tolerations:
+        - key: homelab/ci
+          operator: Equal
+          value: 'true'
+          effect: NoSchedule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # The runner is one static binary. Jobs run in the Node image below.
+        - name: copy-runner
+          image: code.forgejo.org/forgejo/runner:13.3.0@sha256:99467ac759767c1e47088d766dc452d70a64cd737b077e9a374cf97927c2f015
+          command: [cp, /bin/forgejo-runner, /runner/forgejo-runner]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: runner
+              mountPath: /runner
+      containers:
+        - name: runner
+          image: ghcr.io/benkim0414/app-suites:4d08c02460c814247fc9201056173971931a48da@sha256:2f64a1e4e32d8dfe59c6d326ee880ef44180ae603c88d4011b75e3028db3e97f
+          command: [/bin/bash, /config/loop.sh]
+          workingDir: /home/runner
+          env:
+            - name: HOME
+              value: /home/runner
+            # A login session sets this on GitHub's runners, and tests need it.
+            - name: XDG_RUNTIME_DIR
+              value: /run/user/1000
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: '1'
+              memory: 1Gi
+              ephemeral-storage: 10Gi
+            limits:
+              memory: 3Gi
+              ephemeral-storage: 30Gi
+          volumeMounts:
+            - name: runner
+              mountPath: /runner
+              readOnly: true
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: registration
+              mountPath: /registration
+              readOnly: true
+            - name: home
+              mountPath: /home/runner
+            - name: runtime
+              mountPath: /run/user/1000
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: runner
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: config
+          configMap:
+            name: forgejo-runner-app-config
+        - name: registration
+          secret:
+            secretName: forgejo-runner-app-registration
+            defaultMode: 0440
+        - name: home
+          emptyDir:
+            sizeLimit: 20Gi
+        - name: runtime
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 10Gi

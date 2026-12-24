@@ -23,6 +23,20 @@ the application.
   1.95 to 1.98 and oxfmt 0.80 to 0.83.
 - All storage is temporary. A new pod starts with an empty cache.
 
+## App runners
+
+Two more pods, `forgejo-runner-app-0` and `forgejo-runner-app-1`, run only the
+contract, e2e and recovery suites of local-projects (`weston-15.0.1:host`), in
+the [image below](#image-of-the-app-suites). They differ from the pods above:
+
+- [`loop.sh`](app-configmap.yaml) starts the runner anew for each job. Before
+  that it kills every process and deletes the temporary files that an earlier job
+  left, since the suites start daemons.
+- A pod that must stop lets its job end first, for at most 45 minutes. A sync
+  that changes the pods can take that long.
+- They request 1 GiB of memory each, and may use 3 GiB. `k3s-06` has 8 GiB for
+  all four pods.
+
 ## Limits of the isolation
 
 The [network policy](network-policy.yaml) lets the pods reach only Forgejo, the
@@ -106,14 +120,15 @@ two other runners.
    rm -r "$dir"
    ```
 
-3. Commit only `app-registration-sealed-secret.yaml`, together with the
-   manifests that use it.
+3. Set `homelab/registration` in `app-statefulset.yaml` to the name of that
+   repository, so that the pods restart with the new registration.
+4. Commit the two files. After the sync, Forgejo shows both runners as idle.
 
 ## Verification
 
 After a sync without prune, force or replace:
 
-1. Both pods are Ready on `k3s-06`, and Forgejo shows both runners as idle.
+1. All four pods are Ready on `k3s-06`, and Forgejo shows their runners as idle.
 2. A test workflow passes.
 3. From a runner pod, a request to another workload fails, for example:
 

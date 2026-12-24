@@ -10,7 +10,7 @@ spec:
     targetRevision: main
     path: forgejo-runner
     directory:
-      include: '{namespace.yaml,configmap.yaml,statefulset.yaml,network-policy.yaml,registration-sealed-secret.yaml}'
+      include: '{namespace.yaml,configmap.yaml,statefulset.yaml,network-policy.yaml,registration-sealed-secret.yaml,app-configmap.yaml,app-statefulset.yaml,app-registration-sealed-secret.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: forgejo-runner
