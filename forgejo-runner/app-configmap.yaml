@@ -6,13 +6,13 @@ metadata:
 data:
   config.yaml: |
     log:
+      # loop.sh reads an info line of this log.
       level: info
       job_level: info
     runner:
       capacity: 1
-      timeout: 40m
       # Less than the pod's terminationGracePeriodSeconds.
-      shutdown_timeout: 44m
+      timeout: 40m
     cache:
       enabled: true
       dir: /home/runner/cache
@@ -23,12 +23,16 @@ data:
     # The suites start daemons that can outlive a job, and the volumes outlive a
     # restart of the container.
     set -uo pipefail
+    log=$HOME/one-job.log
     stopping=
     runner=
-    # A job may finish before the pod stops. An idle runner ends at once.
+    # At a TERM, one-job cancels its job at once and ignores shutdown_timeout.
+    # So only an idle runner gets the signal, and a busy one ends after its job.
     stop() {
       stopping=1
-      [[ -z "$runner" ]] || kill -TERM "$runner" 2>/dev/null
+      if [[ -n "$runner" ]] && ! grep -q 'successfully fetched one task' "$log"; then
+        kill -TERM "$runner" 2>/dev/null
+      fi
     }
     trap stop TERM INT
 
@@ -38,21 +42,25 @@ data:
       kill -KILL -1 2>/dev/null
       find /tmp "$XDG_RUNTIME_DIR" -mindepth 1 -delete
       rm -rf "$HOME/.local/state" "$HOME/.bash_profile"
+      : > "$log"
 
       /runner/forgejo-runner one-job --wait \
         --config=/config/config.yaml \
         --url=http://forgejo-http.forgejo.svc.cluster.local:3000/ \
         --uuid="$(< "/registration/$POD_NAME.uuid")" \
         --token-url="file:/registration/$POD_NAME.token" \
-        --label=weston-15.0.1:host &
+        --label=weston-15.0.1:host >> "$log" 2>&1 &
       runner=$!
-      # A stop that came before the line above did not reach the runner.
+      tail -n +1 -f --pid="$runner" "$log" &
+      output=$!
+      # A stop that came before runner was set did not reach it.
       [[ -z "$stopping" ]] || stop
       wait "$runner"
       result=$?
       # A signal ends wait early, so wait until the runner is gone.
       while kill -0 "$runner" 2>/dev/null; do wait "$runner"; done
       runner=
+      wait "$output"
       if ((result != 0)) && [[ -z "$stopping" ]]; then
         echo "The runner ended with $result. The next try is in 5 seconds."
         sleep 5
