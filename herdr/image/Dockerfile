@@ -1,4 +1,4 @@
-FROM debian:13.4@sha256:e2d08da6f42ef4b09b165d55528a12727aeed8240dc9edf888e3ec07e10ef9da
+FROM debian:13.8@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c
 ARG TARGETARCH
 LABEL org.opencontainers.image.source="https://github.com/benkim0414/homelab"
 RUN apt-get update && apt-get install -y --no-install-recommends \
