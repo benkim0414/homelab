@@ -83,7 +83,7 @@ spec:
     # Helm chart
     - repoURL: https://grafana.github.io/helm-charts
       chart: alloy
-      targetRevision: '1.15.0'
+      targetRevision: '1.17.0'
       helm:
         valueFiles:
           - $repo/monitoring/alloy-values.yaml
